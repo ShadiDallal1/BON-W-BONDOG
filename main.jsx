@@ -8,7 +8,7 @@ export async function api(path, method='GET', data) {
     headers:{'Content-Type':'application/json'},body:JSON.stringify(data ?? {})
   })});
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
+  if (!response.ok) throw new Error(ar(result.error));
   return result;
 }
 
@@ -24,8 +24,40 @@ export function useLoad(path) {
   },[path]);
   return {data,error,setData};
 }
-export const money = (amount,currency) => new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
-export const date = value => new Date(value).toLocaleString();
+export const money = (amount,currency) => new Intl.NumberFormat('ar-PS',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
+export const date = value => new Date(value).toLocaleString('ar-PS');
+const words = {
+  'Coffee':'قهوة','Nuts':'مكسرات','All':'الكل','Hot':'ساخنة','Iced':'مثلجة','Both':'كلاهما',
+  'Light':'خفيفة','Medium':'متوسطة','Strong':'قوية','Not sweet':'من دون حلاوة','Slightly sweet':'حلاوتها خفيفة','Medium sweet':'حلاوتها متوسطة','Very sweet':'حلوة جداً',
+  'With milk':'مع الحليب','Without milk':'من دون حليب','Either is fine':'ما بيفرق','Chocolate':'شوكولاتة','Caramel':'كراميل','Nutty':'بنكهة المكسرات','Fruity':'بنكهة الفواكه','Classic coffee flavor':'نكهة القهوة الأصيلة','Mild':'خفيف','Balanced':'متوازن','Intense':'قوي','Creamy':'كريمية','No preference':'ما عندي تفضيل',
+  'Caramel Latte':'لاتيه كراميل','House Espresso':'إسبريسو المحل','Iced Mocha':'موكا مثلجة','Flat White':'فلات وايت','Cold Brew':'قهوة كولد برو','Roasted Almonds':'لوز محمّص','House Nut Mix':'خلطة مكسرات المحل',
+  'Regular / Large':'عادي / كبير','Espresso and milk':'إسبريسو وحليب','Black coffee':'قهوة سوداء','100 g / 250 g':'١٠٠ غ / ٢٥٠ غ','Contains almonds':'يحتوي على اللوز','Contains tree nuts':'يحتوي على مكسرات شجرية',
+  'How strong do you like your coffee?':'كيف بتحب قهوتك؟','How strong do you like your coffee':'كيف بتحب قهوتك؟','How sweet do you prefer your coffee?':'بتحبها حلوة قديش؟','How sweet do you prefer your coffee':'بتحبها حلوة قديش؟','Do you prefer coffee with milk?':'بتفضّل قهوتك مع حليب؟','Do you prefer coffee with milk':'بتفضّل قهوتك مع حليب؟','What temperature do you prefer?':'بتحبها ساخنة ولا مثلجة؟','What temperature do you prefer':'بتحبها ساخنة ولا مثلجة؟','Which flavor profile do you prefer?':'أي نكهة بتحب؟','Which flavor profile do you prefer':'أي نكهة بتحب؟','How intense do you like the coffee taste?':'بتفضّل طعم القهوة قوي ولا خفيف؟','How intense do you like the coffee taste':'بتفضّل طعم القهوة قوي ولا خفيف؟','Do you prefer creamy or light drinks?':'بتحب المشروبات كريمية ولا خفيفة؟','Do you prefer creamy or light drinks':'بتحب المشروبات كريمية ولا خفيفة؟',
+  'Purchase':'مشتريات','Reward redemption':'استبدال مكافأة','pending':'قيد الانتظار','claimed':'تم الاستلام','expired':'منتهي الصلاحية','Claimed':'تم الاستلام','Expired':'منتهي الصلاحية','Pending':'بانتظار الاستلام',
+  'Silky espresso and milk with a rounded caramel finish.':'إسبريسو ناعم مع الحليب ولمسة كراميل متوازنة.',
+  'A short, concentrated shot with a deep roast finish.':'جرعة إسبريسو مركّزة بتحميص غني.',
+  'Cold espresso, creamy milk and rich chocolate over ice.':'إسبريسو بارد مع حليب كريمي وشوكولاتة غنية فوق الثلج.',
+  'A smooth double shot with fine-textured steamed milk.':'جرعتان ناعمتان من الإسبريسو مع حليب مبخّر بقوام حريري.',
+  'Slow-steeped coffee with a light body and a bright fruit finish.':'قهوة منقوعة على البارد، خفيفة بلمسة فاكهية منعشة.',
+  'Whole almonds roasted for a crisp, toasty finish.':'حبّات لوز كاملة محمّصة بقوام مقرمش ونكهة غنية.',
+  'A savory mix of almonds, cashews and pistachios.':'خلطة مالحة من اللوز والكاجو والفستق.',
+  'Provide a valid ADMIN_PHONE and a 12–128 character ADMIN_PASSWORD.':'أدخل رقم هاتف صالحاً وكلمة مرور للإدارة من ١٢ إلى ١٢٨ حرفاً.',
+  'ADMIN_PHONE belongs to an existing customer.':'رقم هاتف الإدارة مسجّل مسبقاً لحساب زبون.',
+  'Send JSON.':'تعذّر إرسال البيانات. حاول مرة ثانية.','Staff access required.':'هذه الصفحة مخصّصة للموظفين.','Sign in to your customer account.':'سجّل الدخول إلى حسابك.',
+  'Too many attempts. Try again in 15 minutes.':'محاولات كثيرة. جرّب مرة ثانية بعد ١٥ دقيقة.','Enter a name, phone number, and password of 8–128 characters.':'أدخل الاسم ورقم الهاتف وكلمة مرور من ٨ إلى ١٢٨ حرفاً.','This phone number already has an account.':'رقم الهاتف هذا مسجّل من قبل.','Incorrect account details.':'بيانات الدخول غير صحيحة.','Answer all questions. Refresh the quiz if its options changed.':'جاوب على كل الأسئلة. حدّث الصفحة إذا تغيّرت الخيارات.','Keep all questionnaire topics.':'حافظ على جميع أسئلة الاستبيان.','Enter valid, unique answers and weights from 1 to 10.':'أدخل إجابات مختلفة وصحيحة وأوزاناً من ١ إلى ١٠.','Enter a category, name, description and valid price.':'أدخل الفئة والاسم والوصف والسعر بشكل صحيح.','Product unavailable.':'المنتج غير متوفر.','The purchase QR is invalid.':'رمز QR للشراء غير صالح.','Purchase QR not found.':'لم نعثر على رمز QR للشراء.','This purchase QR has already been used.':'تم استخدام رمز QR هذا من قبل.','This purchase QR has expired.':'انتهت صلاحية رمز QR هذا.'
+};
+Object.assign(words,{
+  'Update product characteristics before removing an answer in use. Add replacement answers first if needed.':'عدّل صفات المنتجات قبل حذف إجابة مستخدمة. أضف الإجابة البديلة أولاً عند الحاجة.',
+  'Use an HTTPS image or upload a JPEG, PNG or WebP.':'استخدم رابط صورة HTTPS أو ارفع صورة JPEG أو PNG أو WebP.',
+  'Choose a product characteristic for every questionnaire topic.':'اختار صفة للمنتج في كل موضوع من الاستبيان.',
+  'Enter valid loyalty rules and a three-letter currency code.':'أدخل إعدادات ولاء صحيحة ورمز عملة من ثلاثة أحرف.',
+  'Enter a positive purchase amount with up to two decimal places.':'أدخل مبلغ شراء أكبر من صفر وبحد أقصى منزلتين عشريتين.',
+  'This purchase is below the minimum spend for one point.':'قيمة الشراء أقل من الحد المطلوب للحصول على نقطة.',
+  'Customer not found.':'لم نعثر على حساب الزبون.','Reward not found.':'لم نعثر على المكافأة.',
+  'This reward has already been redeemed.':'تم استبدال هذه المكافأة من قبل.','The customer has insufficient points.':'نقاط الزبون غير كافية.',
+  'Endpoint not found.':'الصفحة المطلوبة غير موجودة.','Something went wrong. Please try again.':'حدث خطأ. حاول مرة ثانية.','Invalid JSON.':'تعذّر قراءة البيانات. حاول مرة ثانية.'
+});
+export const ar = value => words[value] ?? value;
 export const Notice = ({children}) => children ? <p className="notice" role="status">{children}</p> : null;
 export function Task({children}) {
   const [notice,setNotice] = useState('');
@@ -45,17 +77,17 @@ function Home() {
   return <>
     <section className="hero">
       <div className="heroType">
-        <p className="eyebrow">BON W BONDOG · COFFEE & NUTS</p>
-        <h1>Your coffee,<br/>your <em>personality.</em></h1>
-        <p>Answer a few simple questions and discover the coffee that matches your taste.</p>
-        <div className="actions"><a className="button" href="/quiz">Find Your Perfect Coffee <span aria-hidden="true">↗</span></a><a className="button outline" href="/menu">Explore Our Menu</a></div>
+        <p className="eyebrow">بن وبندق · قهوة ومكسرات</p>
+        <h1>قهوتك،<br/>على <span className="heroAccent">مزاجك.</span></h1>
+        <p>جاوب كم سؤال، وبنساعدك تلاقي القهوة اللي بتحبها.</p>
+        <div className="actions"><a className="button" href="/quiz">اختار قهوتك <span aria-hidden="true">↗</span></a><a className="button outline" href="/menu">شوف القائمة</a></div>
       </div>
-      <div className="heroPhoto" role="img" aria-label="Fresh coffee with latte art"/>
+      <div className="heroPhoto" role="img" aria-label="قهوة طازجة بفن اللاتيه"/>
     </section>
     <div className="wrap homepage">
       <section className="discovery">
-        <div><p className="eyebrow">THE DIGITAL MENU</p><h2>Find your next favorite.</h2><p>Browse coffee and nuts, then order at the counter.</p><a href="/menu">Browse coffee & nuts <span aria-hidden="true">→</span></a></div>
-        <div><p className="eyebrow">THE LOYALTY CLUB</p><h2>Every visit adds up.</h2><p>Scan your purchase QR at the counter to earn points toward your next reward.</p><a href="/loyalty">Explore loyalty <span aria-hidden="true">→</span></a></div>
+        <div><p className="eyebrow">القائمة</p><h2>شو نفسك تشرب اليوم؟</h2><p>تصفّح القهوة والمكسرات واطلب من المحل.</p><a href="/menu">شوف القهوة والمكسرات <span aria-hidden="true">←</span></a></div>
+        <div><p className="eyebrow">نادي الولاء</p><h2>كل ما بتمرّ علينا، بتجمع نقاط.</h2><p>امسح رمز QR على فاتورتك واجمع نقاط لمكافأتك الجاية.</p><a href="/loyalty">شوف مكافآتك <span aria-hidden="true">←</span></a></div>
       </section>
     </div>
   </>;
@@ -63,9 +95,9 @@ function Home() {
 
 function Card({product:p,currency,children}) {
   return <article className="card">
-    {p.image && <img loading="lazy" src={p.image} alt={p.name}/>}
-    <div className="cardBody"><div className="spread"><h2>{p.name}</h2><strong>{money(p.price,currency)}</strong></div>
-    <p>{p.description}</p><small>{[p.sizes,p.notes].filter(Boolean).join(' · ')}</small>
+    {p.image && <img loading="lazy" src={p.image} alt={ar(p.name)}/>}
+    <div className="cardBody"><div className="spread"><h2>{ar(p.name)}</h2><strong>{money(p.price,currency)}</strong></div>
+    <p>{ar(p.description)}</p><small>{[p.sizes,p.notes].filter(Boolean).map(ar).join(' · ')}</small>
     {children}</div>
   </article>;
 }
@@ -74,15 +106,15 @@ function Menu({catalog}) {
   const [filter,setFilter] = useState('All');
   const items = catalog.products.filter(p => p.category === category && (category === 'Nuts' || filter === 'All' || p.attributes.temperature?.includes(filter)));
   return <section className="wrap">
-    <Intro title="The Menu">Browse our sample menu. Place your order at the counter.</Intro>
+    <Intro title="قائمة المنتجات">تصفّح قائمتنا واطلب من المحل.</Intro>
     <div className="spread menuTools">
-      <nav aria-label="Menu category" className="tabs">
-        {['Coffee','Nuts'].map(name => <a key={name} className={category === name ? 'selected' : ''} aria-current={category === name ? 'page' : undefined} href={name === 'Coffee' ? '/menu' : '/menu?category=nuts'}>{name}</a>)}
+      <nav aria-label="فئة القائمة" className="tabs">
+        {['Coffee','Nuts'].map(name => <a key={name} className={category === name ? 'selected' : ''} aria-current={category === name ? 'page' : undefined} href={name === 'Coffee' ? '/menu' : '/menu?category=nuts'}>{ar(name)}</a>)}
       </nav>
-      {category === 'Coffee' && <label className="inline">Temperature <select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option>{catalog.questions.find(q=>q.key === 'temperature').options.filter(option=>option !== catalog.questions.find(q=>q.key === 'temperature').neutral).map(option=><option key={option}>{option}</option>)}</select></label>}
+      {category === 'Coffee' && <label className="inline">درجة الحرارة <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="All">الكل</option>{catalog.questions.find(q=>q.key === 'temperature').options.filter(option=>option !== catalog.questions.find(q=>q.key === 'temperature').neutral).map(option=><option key={option} value={option}>{ar(option)}</option>)}</select></label>}
     </div>
     <div className="cards">{items.map(p => <Card key={p.id} product={p} currency={catalog.rules.currency}/>)}</div>
-    {!items.length && <p>No products to display.</p>}
+    {!items.length && <p>ما في منتجات للعرض حالياً.</p>}
   </section>;
 }
 
@@ -94,29 +126,29 @@ function Quiz({catalog}) {
   if (results) {
     const [best,...alternatives] = results;
     return <section className="wrap">
-      <Intro title={best ? 'Your perfect match' : 'Consultation complete'}>Thanks for sharing your coffee preferences.</Intro>
+      <Intro title={best ? 'قهوتك الأقرب لذوقك' : 'اكتملت الأسئلة'}>شكراً إنك شاركتنا تفضيلاتك.</Intro>
       {best ? <>
         <div className="featured"><Card product={best.product} currency={catalog.rules.currency}>
-          <h3>Why we picked it</h3>
-          <p>{best.reasons.length ? 'This coffee matches these choices from your consultation.' : 'This was the closest available option based on your answers.'}</p>
-          {!!best.reasons.length && <ul>{best.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
-          <small>{Object.values(best.product.attributes).flat().join(' · ')}</small>
+          <h3>ليش اخترناها إلك؟</h3>
+          <p>{best.reasons.length ? 'هالقهوة بتناسب اختياراتك.' : 'هاي أقرب قهوة متوفرة حسب إجاباتك.'}</p>
+          {!!best.reasons.length && <ul>{best.reasons.map(reason => <li key={reason}>{ar(reason.split(' — ')[0])} — {ar(reason.split(' — ').slice(1).join(' — '))}</li>)}</ul>}
+          <small>{Object.values(best.product.attributes).flat().map(ar).join(' · ')}</small>
         </Card></div>
-        {!!alternatives.length && <><h2>Also worth a sip</h2><div className="cards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency}/>)}</div></>}
-      </> : <p>Check the menu for available products.</p>}
-      <div className="actions"><a href="/menu" className="button">Explore the Full Menu</a><button className="outline" onClick={() => setResults(null)}>Change my answers</button></div>
+        {!!alternatives.length && <><h2>خيارات ثانية بتستاهل التجربة</h2><div className="cards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency}/>)}</div></>}
+      </> : <p>تصفّح القائمة وشوف المنتجات المتوفرة.</p>}
+      <div className="actions"><a href="/menu" className="button">تصفّح القائمة كاملة</a><button className="outline" onClick={() => setResults(null)}>غيّر إجاباتك</button></div>
     </section>;
   }
   return <section className="wrap narrow">
-    <Intro title="Coffee Consultant">Find a coffee that fits your taste.</Intro>
+    <Intro title="مستشار القهوة">خلّينا نلاقي القهوة اللي بتناسب ذوقك.</Intro>
     <div className="panel">
-      <p className="eyebrow">Question {step+1} of {catalog.questions.length}</p>
-      <progress aria-label="Questionnaire progress" value={step+1} max={catalog.questions.length}/>
-      <h2>{q.label}</h2>
-      <div className="choices">{q.options.map(option => <button key={option} className={answers[q.key] === option ? 'selected' : 'outline'} aria-pressed={answers[q.key] === option} onClick={() => setAnswers({...answers,[q.key]:option})}>{option}</button>)}</div>
+      <p className="eyebrow">السؤال {step+1} من {catalog.questions.length}</p>
+      <progress aria-label="التقدم في الأسئلة" value={step+1} max={catalog.questions.length}/>
+      <h2>{({'How strong do you like your coffee?':'كيف بتحب قهوتك؟','How sweet do you prefer your coffee?':'بتحبها حلوة قديش؟','Do you prefer coffee with milk?':'بتفضّل قهوتك مع حليب؟','What temperature do you prefer?':'بتحبها ساخنة ولا مثلجة؟','Which flavor profile do you prefer?':'أي نكهة بتحب؟','How intense do you like the coffee taste?':'بتفضّل طعم القهوة قوي ولا خفيف؟','Do you prefer creamy or light drinks?':'بتحب المشروبات كريمية ولا خفيفة؟'})[q.label] ?? q.label}</h2>
+      <div className="choices">{q.options.map(option => <button key={option} className={answers[q.key] === option ? 'selected' : 'outline'} aria-pressed={answers[q.key] === option} onClick={() => setAnswers({...answers,[q.key]:option})}>{ar(option)}</button>)}</div>
       <Task>{(run,busy) => <div className="spread">
-        <button className="outline" disabled={!step || busy} onClick={() => setStep(step-1)}>Back</button>
-        <button disabled={!answers[q.key] || busy} onClick={() => step+1 < catalog.questions.length ? setStep(step+1) : run(async () => setResults(await api('/recommend','POST',{answers})))}>{step+1 === catalog.questions.length ? 'See My Match' : 'Next'}</button>
+        <button className="outline" disabled={!step || busy} onClick={() => setStep(step-1)}>رجوع</button>
+        <button disabled={!answers[q.key] || busy} onClick={() => step+1 < catalog.questions.length ? setStep(step+1) : run(async () => setResults(await api('/recommend','POST',{answers})))}>{step+1 === catalog.questions.length ? 'ورّيني الأنسب' : 'التالي'}</button>
       </div>}</Task>
     </div>
   </section>;
@@ -125,73 +157,73 @@ function Quiz({catalog}) {
 function Auth({staff=false,onUser}) {
   const [register,setRegister] = useState(false);
   return <section className="wrap narrow">
-    <Intro title={staff ? 'Staff Sign In' : register ? 'Join the Loyalty Club' : 'Loyalty Sign In'}/>
+    <Intro title={staff ? 'دخول الموظفين' : register ? 'انضم لنادي الولاء' : 'تسجيل الدخول لنادي الولاء'}/>
     <div className="panel">
       <Task>{(run,busy) => <form onSubmit={e => {
         e.preventDefault();
         const fields = Object.fromEntries(new FormData(e.currentTarget));
         run(async () => onUser(await api(register ? '/register' : '/login','POST',{...fields,staff})));
       }}>
-        {register && <label>Name<input name="name" autoComplete="name" maxLength={80} required/></label>}
-        <label>Phone number<input name="phone" type="tel" autoComplete="tel" required/></label>
-        <label>Password<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 8 : undefined} maxLength={128} required/></label>
-        <button disabled={busy}>{register ? 'Create Account' : 'Sign In'}</button>
+        {register && <label>الاسم<input name="name" autoComplete="name" maxLength={80} required/></label>}
+        <label>رقم الهاتف<input name="phone" type="tel" autoComplete="tel" required/></label>
+        <label>كلمة المرور<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 8 : undefined} maxLength={128} required/></label>
+        <button disabled={busy}>{register ? 'إنشاء حساب' : 'تسجيل الدخول'}</button>
       </form>}</Task>
-      {!staff && <p><button className="textButton" onClick={() => setRegister(!register)}>{register ? 'Already a member? Sign in' : 'New here? Create an account'}</button></p>}
+      {!staff && <p><button className="textButton" onClick={() => setRegister(!register)}>{register ? 'عندك حساب؟ سجّل دخولك' : 'جديد معنا؟ أنشئ حساباً'}</button></p>}
     </div>
   </section>;
 }
 
 export function Reward({reward,rules}) {
   return <article className="reward">
-    <h2>{reward?.discount ?? rules.discount}% off your next purchase</h2>
-    <p>{reward ? 'Unlocked · Show this code to staff at the counter.' : 'Locked · Earn '+rules.threshold+' points to unlock.'}</p>
+    <h2>خصم {reward?.discount ?? rules.discount}% على مشترياتك الجاية</h2>
+    <p>{reward ? 'مكافأتك جاهزة · ورّجي الرمز للموظف عند المحاسبة.' : 'اجمع '+rules.threshold+' نقطة لتحصل على مكافأتك.'}</p>
     {reward && <code>{reward.id}</code>}
   </article>;
 }
 
 function Loyalty({rewardsOnly}) {
   const {data,error} = useLoad('/loyalty');
-  if (!data) return <section className="wrap"><Notice>{error || 'Loading your account…'}</Notice></section>;
+  if (!data) return <section className="wrap"><Notice>{error || 'جارٍ تحميل حسابك…'}</Notice></section>;
   const {account,rules,reward,transactions,redeemed} = data;
   return <section className="wrap">
-    <Intro title={rewardsOnly ? 'Your Rewards' : 'Your Loyalty Account'}>Welcome, {account.name}.</Intro>
-    <nav className="tabs" aria-label="Loyalty pages"><a className={!rewardsOnly ? 'selected' : ''} href="/loyalty">Points</a><a className={rewardsOnly ? 'selected' : ''} href="/rewards">Rewards</a></nav>
+    <Intro title={rewardsOnly ? 'مكافآتك' : 'حساب الولاء'}>أهلاً {account.name}، نورتنا.</Intro>
+    <nav className="tabs" aria-label="صفحات الولاء"><a className={!rewardsOnly ? 'selected' : ''} href="/loyalty">النقاط</a><a className={rewardsOnly ? 'selected' : ''} href="/rewards">المكافآت</a></nav>
     {!rewardsOnly && <div className="panel points">
-      <strong className="balance">{account.points} <small>points</small></strong>
-      <progress aria-label="Progress toward reward" value={Math.min(account.points,reward?.threshold ?? rules.threshold)} max={reward?.threshold ?? rules.threshold}/>
-      <p>{reward ? 'Congratulations! You unlocked a '+reward.discount+'% discount.' : 'You’re '+(rules.threshold-account.points)+' points away from your next discount.'}</p>
-      <small>Earn 1 point per {money(rules.spend,rules.currency)} spent in shop.</small>
+      <strong className="balance"><bdi>{account.points}</bdi> <small>نقطة</small></strong>
+      <progress aria-label="التقدم نحو المكافأة" value={Math.min(account.points,reward?.threshold ?? rules.threshold)} max={reward?.threshold ?? rules.threshold}/>
+      <p>{reward ? 'مبروك! حصلت على خصم '+reward.discount+'٪.' : 'باقي لك '+(rules.threshold-account.points)+' نقطة على الخصم الجاي.'}</p>
+      <small>بتجمع نقطة مقابل كل {money(rules.spend,rules.currency)} بتصرفها بالمحل.</small>
     </div>}
     <Reward reward={reward} rules={rules}/>
-    {!rewardsOnly && <section className="panel"><h2>Points activity</h2><History rows={transactions} render={t => <><span>{t.purchase ? 'Purchase #'+t.purchase : 'Reward redemption'}</span><strong>{t.points > 0 ? '+' : ''}{t.points} pts</strong><small>{date(t.created)}</small></>}/></section>}
-    <section className="panel"><h2>Redeemed rewards</h2><History rows={redeemed} render={r => <><strong>{r.discount}% discount</strong><small>{date(r.redeemed)}</small></>}/></section>
+    {!rewardsOnly && <section className="panel"><h2>حركة النقاط</h2><History rows={transactions} render={t => <><span>{t.purchase ? 'مشتريات رقم '+t.purchase : 'استبدال مكافأة'}</span><strong>{t.points > 0 ? '+' : ''}{t.points} نقطة</strong><small>{date(t.created)}</small></>}/></section>}
+    <section className="panel"><h2>المكافآت المستبدلة</h2><History rows={redeemed} render={r => <><strong>خصم {r.discount}٪</strong><small>{date(r.redeemed)}</small></>}/></section>
   </section>;
 }
 export function History({rows,render}) {
-  return rows.length ? <ul className="history">{rows.map((row,index) => <li key={row.id ?? index}>{render(row)}</li>)}</ul> : <p>No activity yet.</p>;
+  return rows.length ? <ul className="history">{rows.map((row,index) => <li key={row.id ?? index}>{render(row)}</li>)}</ul> : <p>ما في أي حركة لحد الآن.</p>;
 }
 
 function Claim() {
   const [key,setKey] = useState(new URLSearchParams(location.search).get('token'));
   const [earned,setEarned] = useState(null);
   return <section className="wrap narrow">
-    <Intro title="Collect Your Points">Use the unique QR from your in-store purchase.</Intro>
+    <Intro title="اجمع نقاطك">استخدم رمز QR الخاص بعملية الشراء من المحل.</Intro>
     <div className="panel">
-      {earned != null ? <><h2>Congratulations! You earned {earned} loyalty {earned === 1 ? 'point' : 'points'}.</h2><a className="button" href="/loyalty">View Your Points</a></> :
+      {earned != null ? <><h2>مبروك! جمعت {earned} نقطة ولاء.</h2><a className="button" href="/loyalty">شوف نقاطك</a></> :
         key ? <Task>{(run,busy) => <button disabled={busy} onClick={() => run(async () => {
           const result = await api('/claim','POST',{token:key});
           history.replaceState(null,'','/claim');
           setKey(null);
           setEarned(result.earned);
-        })}>Verify Purchase & Earn Points</button>}</Task> : <p>Scan the QR code issued by staff to begin.</p>}
+        })}>تأكيد الشراء وجمع النقاط</button>}</Task> : <p>امسح رمز QR اللي أعطاك إياه الموظف للبدء.</p>}
     </div>
   </section>;
 }
 
 function CatalogPage({path,user}) {
   const {data,error,setData} = useLoad('/catalog');
-  if (!data) return <section className="wrap"><Notice>{error || 'Loading…'}</Notice></section>;
+  if (!data) return <section className="wrap"><Notice>{error || 'جارٍ التحميل…'}</Notice></section>;
   if (path === '/menu') return <Menu catalog={data}/>;
   if (path === '/quiz') return <Quiz catalog={data}/>;
   return <Staff catalog={data} refresh={async () => setData(await api('/catalog'))} user={user}/>;
@@ -206,22 +238,22 @@ function App() {
   if (path === '/') page = <Home/>;
   else if (['/menu','/quiz'].includes(path)) page = <CatalogPage path={path}/>;
   else if (loyalty || admin) {
-    if (user === undefined && !error) page = <div className="wrap"><Notice>Loading…</Notice></div>;
+    if (user === undefined && !error) page = <div className="wrap"><Notice>جارٍ التحميل…</Notice></div>;
     else if (error) page = <div className="wrap"><Notice>{error}</Notice></div>;
     else if (user?.role !== (admin ? 'staff' : 'customer')) page = <Auth staff={admin} onUser={setUser}/>;
     else if (admin) page = <CatalogPage path={path} user={user}/>;
     else if (path === '/claim') page = <Claim/>;
     else page = <Loyalty rewardsOnly={path === '/rewards'}/>;
-  } else page = <section className="wrap"><Intro title="Page unavailable"/><a href="/">Back to home</a></section>;
+  } else page = <section className="wrap"><Intro title="الصفحة غير متوفرة"/><a href="/">العودة للرئيسية</a></section>;
 
   return <>
     <header className="top"><div className="shell">
-      <a className="brand" href="/" aria-label="Bon W Bondog home"><span className="brandIcon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 8h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8Zm13 1h2a2.5 2.5 0 1 1 0 5h-2M2 21h16M7 5V2m5 3V2"/></svg></span><span>BON <i>W</i> BONDOG</span></a>
-      <nav aria-label="Main"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">Consultant</a><a aria-current={path === '/menu' ? 'page' : undefined} href="/menu">Menu</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">Loyalty</a></nav>
-      {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>Sign out</button>}</Task>}
+      <a className="brand" href="/" aria-label="بن و بندق — الصفحة الرئيسية"><img className="brandLogo" src="/brand-profile.jpg" alt="شعار بن و بندق"/></a>
+      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">مستشار القهوة</a><a aria-current={path === '/menu' ? 'page' : undefined} href="/menu">القائمة</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">الولاء</a></nav>
+      {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>تسجيل الخروج</button>}</Task>}
     </div></header>
     <main>{page}</main>
-    <footer><div className="shell"><span>BON W BONDOG</span><a href="/staff">Staff Console</a></div></footer>
+    <footer><div className="shell"><span>بن و بندق</span><a href="/staff">لوحة الموظفين</a></div></footer>
   </>;
 }
 
