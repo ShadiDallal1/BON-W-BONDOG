@@ -1,0 +1,22 @@
+.membership-card,.share-poster{text-align:center}
+.membership-card{background:var(--navy);color:var(--cream)}
+.membership-card code,.share-poster a{overflow-wrap:anywhere}
+.membership-logo{width:90px;margin:0 auto 1rem;border-radius:50%}
+.membership-qr{width:min(240px,100%);margin:1rem auto}
+.stamp-grid{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.75rem}
+.stamp-grid span{display:grid;place-items:center;width:2.25rem;height:2.25rem;border:1px solid var(--line);border-radius:50%}
+.stamp-grid .stamped,.stamp-added{animation:stamp-in .3s ease-out}
+.stamp-grid .stamped{background:var(--gold)}
+.scan-code{margin-block:1rem}
+.scan-code video{display:block;width:100%;max-height:220px;margin-top:.5rem}
+.membership-stats{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+.membership-stats dd{margin:0}
+.stamp-eligibility{display:flex;align-items:center;gap:.5rem}
+.stamp-eligibility input{width:auto;min-height:0;margin:0}
+@keyframes stamp-in{from{transform:scale(.7);opacity:.3}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stamp-grid .stamped,.stamp-added{animation:none}}
+@media print{
+  body:has(.share-poster) #root>header,body:has(.share-poster) #root>footer,
+  body:has(.share-poster) main section>*:not(.share-poster){display:none}
+  .share-poster{border:0;box-shadow:none;color:#000;background:#fff;break-inside:avoid}
+}

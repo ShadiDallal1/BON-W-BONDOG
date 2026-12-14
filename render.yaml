@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: bon-w-bondog
+    runtime: node
+    plan: free
+    branch: shadi
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24.18.0"
+      - key: BONDOG_RENDER_DEMO
+        value: "true"
+      - key: DB_FILE
+        value: ":memory:"
+      - key: ADMIN_PHONE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

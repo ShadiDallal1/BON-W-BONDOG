@@ -5,6 +5,8 @@ import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import QRCode from 'qrcode';
 import { products, questions, rank } from './catalog.mjs';
+import { installMembership } from './membership.mjs';
+import { installSharing } from './sharing.mjs';
 
 const derive = promisify(scrypt);
 const token = () => randomBytes(32).toString('hex');
@@ -19,7 +21,8 @@ async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + key.toString('hex');
 }
 
-export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', origin = process.env.PUBLIC_ORIGIN, adminPhone = process.env.ADMIN_PHONE, adminPassword = process.env.ADMIN_PASSWORD} = {}) {
+export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', origin = process.env.PUBLIC_BASE_URL || process.env.PUBLIC_ORIGIN,
+  adminPhone = process.env.ADMIN_PHONE, adminPassword = process.env.ADMIN_PASSWORD, integrationEnv = process.env} = {}) {
   const app = express();
   app.disable('x-powered-by');
   const db = new DatabaseSync(file);
@@ -102,9 +105,14 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
     const name = clean(req.body.name,80);
     if (!name || !validPhone(phone) || typeof password !== 'string' || password.length < 8 || password.length > 128) fail(400,'Enter a name, phone number, and password of 8–128 characters.');
     const encoded = await passwordHash(password);
-    const created = run("INSERT INTO users(phone,name,password,role) VALUES (?,?,?,'customer') ON CONFLICT(phone) DO NOTHING",phone,name,encoded);
-    if (!created.changes) fail(409,'This phone number already has an account.');
-    signIn(req,res,{id:Number(created.lastInsertRowid),phone,name,role:'customer'});
+    const id = atomic(() => {
+      const created = run("INSERT INTO users(phone,name,password,role) VALUES (?,?,?,'customer') ON CONFLICT(phone) DO NOTHING",phone,name,encoded);
+      if (!created.changes) fail(409,'This phone number already has an account.');
+      const id = Number(created.lastInsertRowid);
+      membership.enroll(id);
+      return id;
+    });
+    signIn(req,res,{id,phone,name,role:'customer'});
   });
   app.post('/api/login',limitAuth,async (req,res) => {
     const {password} = req.body;
@@ -201,6 +209,9 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       redeemed:all('SELECT id,threshold,discount,issued,redeemed FROM rewards WHERE customer=? AND redeemed IS NOT NULL ORDER BY redeemed DESC',id)
     };
   }
+  const membership = installMembership({app,db,get,all,run,atomic,save,customer,staff,fail,
+    adminPhone:phoneNumber(adminPhone),issueReward,origin,env:integrationEnv});
+  installSharing(app,origin);
   app.get('/api/loyalty',customer,(req,res) => res.json({
     ...atomic(() => dashboard(req.user.id))
   }));
@@ -221,7 +232,12 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
     const image = await QRCode.toDataURL(url,{width:320,errorCorrectionLevel:'M'});
     const created = now();
     const expires = created + expiryMinutes*60000;
-    const result = run('INSERT INTO purchases(token,amount,points,employee,created,expires) VALUES (?,?,?,?,?,?)',hash(key),cents,points,req.user.id,created,expires);
+    const result = atomic(() => {
+      const result = run('INSERT INTO purchases(token,amount,points,employee,created,expires) VALUES (?,?,?,?,?,?)',hash(key),cents,points,req.user.id,created,expires);
+      membership.assignPurchase(result.lastInsertRowid,req.body.member);
+      membership.markEligible(result.lastInsertRowid,req.body.stamp);
+      return result;
+    });
     res.status(201).json({id:Number(result.lastInsertRowid),url,image,points,expires});
   });
   app.post('/api/claim',customer,(req,res) => {
@@ -233,10 +249,16 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       if (purchase.claimed) fail(409,'This purchase QR has already been used.');
       const time = now();
       if (purchase.expires <= time) fail(410,'This purchase QR has expired.');
+      membership.checkPurchase(purchase.id,req.user.id);
       run('UPDATE purchases SET customer=?,claimed=? WHERE id=?',req.user.id,time,purchase.id);
       run('UPDATE users SET points=points+? WHERE id=?',purchase.points,req.user.id);
       run('INSERT INTO ledger(customer,points,purchase,created) VALUES (?,?,?,?)',req.user.id,purchase.points,purchase.id,time);
-      return {earned:purchase.points,reward:issueReward(req.user.id)};
+      const stamped = membership.stamp(purchase.id,req.user.id,time);
+      membership.changed(req.user.id);
+      const priorReward = get('SELECT id FROM rewards WHERE customer=? AND redeemed IS NULL',req.user.id);
+      const reward = issueReward(req.user.id);
+      membership.purchaseNotice(req.user.id,purchase.id,stamped,priorReward ? null : reward?.id);
+      return {earned:purchase.points,reward,...(stamped ? {stamped} : {})};
     });
     res.json(result);
   });
@@ -260,6 +282,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       if (!run('UPDATE users SET points=points-? WHERE id=? AND points>=?',reward.threshold,reward.customer,reward.threshold).changes) fail(409,'The customer has insufficient points.');
       run('UPDATE rewards SET redeemed=?,employee=? WHERE id=?',time,req.user.id,reward.id);
       run('INSERT INTO ledger(customer,points,reward,created) VALUES (?,?,?,?)',reward.customer,-reward.threshold,reward.id,time);
+      membership.changed(reward.customer);
       return dashboard(reward.customer);
     });
     res.json(result);
