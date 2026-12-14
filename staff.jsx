@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import {StaffMembership} from './membership-ui.jsx';
 import {api,ar,date,History,Intro,money,Notice,Task,useLoad} from './main.jsx';
 const questionText = {'How strong do you like your coffee?':'كيف بتحب قهوتك؟','How sweet do you prefer your coffee?':'بتحبها حلوة قديش؟','Do you prefer coffee with milk?':'بتفضّل قهوتك مع حليب؟','What temperature do you prefer?':'بتحبها ساخنة ولا مثلجة؟','Which flavor profile do you prefer?':'أي نكهة بتحب؟','How intense do you like the coffee taste?':'بتفضّل طعم القهوة قوي ولا خفيف؟','Do you prefer creamy or light drinks?':'بتحب المشروبات كريمية ولا خفيفة؟'};
 const fromArabic = value => ({'قهوة':'Coffee','مكسرات':'Nuts','الكل':'All','ساخنة':'Hot','مثلجة':'Iced','كلاهما':'Both','خفيفة':'Light','متوسطة':'Medium','قوية':'Strong','من دون حلاوة':'Not sweet','حلاوتها خفيفة':'Slightly sweet','حلاوتها متوسطة':'Medium sweet','حلوة جداً':'Very sweet','مع الحليب':'With milk','من دون حليب':'Without milk','ما بيفرق':'Either is fine','شوكولاتة':'Chocolate','كراميل':'Caramel','بنكهة المكسرات':'Nutty','بنكهة الفواكه':'Fruity','نكهة القهوة الأصيلة':'Classic coffee flavor','خفيف':'Mild','متوازن':'Balanced','كريمي':'Creamy','ما عندي تفضيل':'No preference'})[value] ?? value;
@@ -109,8 +110,9 @@ function Rules({rules,refresh}) {
     </form>}</Task>
   </div>;
 }
-function Purchases({rules}) {
+function Purchases({rules,target,clearTarget}) {
   const {data,error,setData} = useLoad('/staff/overview');
+  const membership = useLoad('/staff/membership');
   const [qr,setQr] = useState(null);
   const [homeQr,setHomeQr] = useState(null);
   const update = async () => setData(await api('/staff/overview'));
@@ -118,14 +120,19 @@ function Purchases({rules}) {
     <div className="panel"><h2>رمز QR للشراء</h2><p>أنشئ الرمز بعد تأكيد الدفع في المحل.</p>
       <Task>{(run,busy) => <form onSubmit={e => {
         e.preventDefault();
-        const amount = Number(new FormData(e.currentTarget).get('amount'));
+        const values = new FormData(e.currentTarget);
+        const amount = Number(values.get('amount'));
+        const stamp = values.has('stamp');
         run(async () => {
           setQr(null);
-          setQr(await api('/staff/purchases','POST',{amount}));
+          setQr(await api('/staff/purchases','POST',{amount,stamp,member:target?.code}));
+          clearTarget();
           await update();
         });
       }}>
         <label>المبلغ المدفوع ({rules.currency})<input name="amount" required type="number" min=".01" step=".01"/></label>
+        {target && <p>العضوية: {target.name} <button className="outline" type="button" disabled={busy} onClick={clearTarget}>إلغاء الربط</button></p>}
+        {membership.data?.rules.label && <label className="stamp-eligibility"><input name="stamp" type="checkbox"/> شراء مؤهّل لختم الولاء</label>}
         <button disabled={busy}>إنشاء رمز QR للشراء</button>
       </form>}</Task>
       {qr && <div className="qr"><img src={qr.image} alt="رمز QR لمرة واحدة للشراء"/><a href={qr.url}>فتح صفحة استلام النقاط</a><p>{qr.points} نقطة · تنتهي صلاحيته {date(qr.expires)}</p></div>}
@@ -168,15 +175,17 @@ function Customers() {
 }
 
 export function Staff({catalog,refresh,user}) {
-  const tabs = ['رمز الشراء','المنتجات','الاستبيان','الزبائن والمكافآت','إعدادات الولاء'];
+  const tabs = ['رمز الشراء','المنتجات','الاستبيان','الزبائن والمكافآت','إعدادات الولاء','العضويات والأختام'];
   const [tab,setTab] = useState(tabs[0]);
+  const [target,setTarget] = useState(null);
   return <section className="wrap">
     <Intro title="لوحة الموظفين">تم تسجيل الدخول باسم {user.name}.</Intro>
     <div className="tabs staffTabs" aria-label="أقسام الموظفين">{tabs.map(name=><button key={name} aria-pressed={tab===name} className={tab===name?'selected':'outline'} onClick={()=>setTab(name)}>{name}</button>)}</div>
-    {tab === tabs[0] && <Purchases rules={catalog.rules}/>}
+    {tab === tabs[0] && <Purchases rules={catalog.rules} target={target} clearTarget={() => setTarget(null)}/>}
     {tab === tabs[1] && <Products catalog={catalog} refresh={refresh}/>}
     {tab === tabs[2] && <Questions catalog={catalog} refresh={refresh}/>}
     {tab === tabs[3] && <Customers/>}
     {tab === tabs[4] && <Rules rules={catalog.rules} refresh={refresh}/>}
+    {tab === tabs[5] && <StaffMembership onPurchase={member => {setTarget(member);setTab(tabs[0]);}}/>}
   </section>;
 }

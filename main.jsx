@@ -1,6 +1,7 @@
 import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Staff} from './staff.jsx';
+import {MembershipCard,ScanCode,WebsiteShare} from './membership-ui.jsx';
 import './style.css';
 
 export async function api(path, method='GET', data) {
@@ -188,7 +189,8 @@ function Loyalty({rewardsOnly}) {
   const {account,rules,reward,transactions,redeemed} = data;
   return <section className="wrap">
     <Intro title={rewardsOnly ? 'مكافآتك' : 'حساب الولاء'}>أهلاً {account.name}، نورتنا.</Intro>
-    <nav className="tabs" aria-label="صفحات الولاء"><a className={!rewardsOnly ? 'selected' : ''} href="/loyalty">النقاط</a><a className={rewardsOnly ? 'selected' : ''} href="/rewards">المكافآت</a></nav>
+    <nav className="tabs" aria-label="صفحات الولاء"><a className={!rewardsOnly ? 'selected' : ''} href="/loyalty">النقاط</a><a className={rewardsOnly ? 'selected' : ''} href="/rewards">المكافآت</a><a href="/membership">بطاقة الولاء</a></nav>
+    {!rewardsOnly && <p><a href="/claim">مسح رمز الشراء أو إدخاله</a></p>}
     {!rewardsOnly && <div className="panel points">
       <strong className="balance"><bdi>{account.points}</bdi> <small>نقطة</small></strong>
       <progress aria-label="التقدم نحو المكافأة" value={Math.min(account.points,reward?.threshold ?? rules.threshold)} max={reward?.threshold ?? rules.threshold}/>
@@ -207,16 +209,37 @@ export function History({rows,render}) {
 function Claim() {
   const [key,setKey] = useState(new URLSearchParams(location.search).get('token'));
   const [earned,setEarned] = useState(null);
+  const [stamped,setStamped] = useState(false);
+  const [code,setCode] = useState('');
+  function readCode(value) {
+    let token = value.trim();
+    if (!/^[a-f0-9]{64}$/.test(token)) {
+      try {
+        const url = new URL(token);
+        token = url.origin === location.origin && url.pathname === '/claim' ? url.searchParams.get('token') : '';
+      } catch { token = ''; }
+    }
+    return /^[a-f0-9]{64}$/.test(token) ? token : '';
+  }
   return <section className="wrap narrow">
     <Intro title="اجمع نقاطك">استخدم رمز QR الخاص بعملية الشراء من المحل.</Intro>
     <div className="panel">
-      {earned != null ? <><h2>مبروك! جمعت {earned} نقطة ولاء.</h2><a className="button" href="/loyalty">شوف نقاطك</a></> :
+      {earned != null ? <><h2>مبروك! جمعت {earned} نقطة ولاء.</h2>{stamped && <p className="stamp-added" role="status">✓ أُضيف ختم إلى <a href="/membership">بطاقة الولاء</a>.</p>}<a className="button" href="/loyalty">شوف نقاطك</a></> :
         key ? <Task>{(run,busy) => <button disabled={busy} onClick={() => run(async () => {
           const result = await api('/claim','POST',{token:key});
           history.replaceState(null,'','/claim');
           setKey(null);
           setEarned(result.earned);
-        })}>تأكيد الشراء وجمع النقاط</button>}</Task> : <p>امسح رمز QR اللي أعطاك إياه الموظف للبدء.</p>}
+          setStamped(!!result.stamped);
+        })}>تأكيد الشراء وجمع النقاط</button>}</Task> : <>
+          <p>امسح رمز QR اللي أعطاك إياه الموظف للبدء.</p>
+          <ScanCode onCode={setCode}/>
+          <form onSubmit={event => {event.preventDefault();setKey(readCode(code));}}>
+            <label>رمز الشراء أو رابطه<input dir="ltr" required value={code} onChange={event => setCode(event.target.value)}/></label>
+            {code && !readCode(code) && <p>أدخل رمز شراء صالحًا لهذا الموقع.</p>}
+            <button disabled={!readCode(code)}>متابعة</button>
+          </form>
+        </>}
     </div>
   </section>;
 }
@@ -233,9 +256,10 @@ function App() {
   const path = location.pathname.replace(/\/+$/,'') || '/';
   const {data:user,error,setData:setUser} = useLoad('/session');
   const admin = path === '/staff';
-  const loyalty = ['/loyalty','/rewards','/claim'].includes(path);
+  const loyalty = ['/loyalty','/rewards','/claim','/membership'].includes(path);
   let page;
   if (path === '/') page = <Home/>;
+  else if (path === '/share') page = <WebsiteShare/>;
   else if (['/menu','/quiz'].includes(path)) page = <CatalogPage path={path}/>;
   else if (loyalty || admin) {
     if (user === undefined && !error) page = <div className="wrap"><Notice>جارٍ التحميل…</Notice></div>;
@@ -243,6 +267,7 @@ function App() {
     else if (user?.role !== (admin ? 'staff' : 'customer')) page = <Auth staff={admin} onUser={setUser}/>;
     else if (admin) page = <CatalogPage path={path} user={user}/>;
     else if (path === '/claim') page = <Claim/>;
+    else if (path === '/membership') page = <MembershipCard/>;
     else page = <Loyalty rewardsOnly={path === '/rewards'}/>;
   } else page = <section className="wrap"><Intro title="الصفحة غير متوفرة"/><a href="/">العودة للرئيسية</a></section>;
 
@@ -253,8 +278,11 @@ function App() {
       {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>تسجيل الخروج</button>}</Task>}
     </div></header>
     <main>{page}</main>
-    <footer><div className="shell"><span>بن و بندق</span><a href="/staff">لوحة الموظفين</a></div></footer>
+    <footer><div className="shell"><span>بن و بندق</span><span><a href="/share">مشاركة الموقع</a> · <a href="/staff">لوحة الموظفين</a></span></div></footer>
   </>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);
+if ('serviceWorker' in navigator) window.addEventListener('load',() => {
+  navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Service worker unavailable',error));
+});

@@ -1,6 +1,15 @@
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
+/secrets/
+/backups/
+*.pem
+*.key
+*.p12
+*.pfx
+*.pkpass
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
