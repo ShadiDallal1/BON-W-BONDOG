@@ -51,6 +51,7 @@ footer span{font-size:1rem;font-weight:700;color:var(--gold)}
 .discovery,.adminGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
 .discovery>div{padding:clamp(1.3rem,4vw,2.3rem);border:1px solid var(--line);border-radius:14px;background:var(--paper)}
 .discovery a{font-weight:700;text-underline-offset:.25em}
+.companyLink{margin-top:1rem;padding:clamp(1.2rem,3vw,1.8rem);border-radius:14px;background:var(--navy);color:var(--cream);text-align:center}.companyLink a{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;padding:.85rem 1.15rem;border-radius:8px;background:var(--gold);color:var(--navy);font-size:1.15rem;font-weight:700;text-decoration:none}.companyLink a:hover{background:#f1cb8d}.companyLink p{margin:.8rem 0 0;color:#e1d1bd}
 .wrap:not(.homepage){padding:clamp(2rem,6vw,4.25rem) 0}
 .narrow{max-width:670px}
 .intro{margin-bottom:1.6rem}

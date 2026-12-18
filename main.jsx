@@ -81,23 +81,24 @@ function Home() {
         <p className="eyebrow">بن وبندق · قهوة ومكسرات</p>
         <h1>قهوتك،<br/>على <span className="heroAccent">مزاجك.</span></h1>
         <p>جاوب كم سؤال، وبنساعدك تلاقي القهوة اللي بتحبها.</p>
-        <div className="actions"><a className="button" href="/quiz">اختار قهوتك <span aria-hidden="true">↗</span></a><a className="button outline" href="/menu">شوف القائمة</a></div>
+        <div className="actions"><a className="button" href="/quiz">اختار قهوتك <span aria-hidden="true">↗</span></a><a className="button outline" href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">اكتشف قائمة الكوفي هاوس</a></div>
       </div>
       <div className="heroPhoto" role="img" aria-label="قهوة طازجة بفن اللاتيه"/>
     </section>
     <div className="wrap homepage">
       <section className="discovery">
-        <div><p className="eyebrow">القائمة</p><h2>شو نفسك تشرب اليوم؟</h2><p>تصفّح القهوة والمكسرات واطلب من المحل.</p><a href="/menu">شوف القهوة والمكسرات <span aria-hidden="true">←</span></a></div>
+        <div><p className="eyebrow">القائمة</p><h2>شو نفسك تشرب اليوم؟</h2><p>تصفّح القهوة والمكسرات واطلب من المحل.</p><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">شوف القهوة والمكسرات <span aria-hidden="true">←</span></a></div>
         <div><p className="eyebrow">نادي الولاء</p><h2>كل ما بتمرّ علينا، بتجمع نقاط.</h2><p>امسح رمز QR على فاتورتك واجمع نقاط لمكافأتك الجاية.</p><a href="/loyalty">شوف مكافآتك <span aria-hidden="true">←</span></a></div>
       </section>
+      <aside className="companyLink"><a href="https://bonwbondoq.com/" target="_blank" rel="noopener noreferrer">اكتشف عالم بن وبندق <span aria-hidden="true">↗</span></a><p>اكتشف علب القهوة الجاهزة ومنتجات بن وبندق، واطلبها لتصل لباب بيتك.</p></aside>
     </div>
   </>;
 }
 
-function Card({product:p,currency,children}) {
+function Card({product:p,currency,children,showPrice=true}) {
   return <article className="card">
     {p.image && <img loading="lazy" src={p.image} alt={ar(p.name)}/>}
-    <div className="cardBody"><div className="spread"><h2>{ar(p.name)}</h2><strong>{money(p.price,currency)}</strong></div>
+    <div className="cardBody"><div className="spread"><h2>{ar(p.name)}</h2>{showPrice && <strong>{money(p.price,currency)}</strong>}</div>
     <p>{ar(p.description)}</p><small>{[p.sizes,p.notes].filter(Boolean).map(ar).join(' · ')}</small>
     {children}</div>
   </article>;
@@ -129,15 +130,15 @@ function Quiz({catalog}) {
     return <section className="wrap">
       <Intro title={best ? 'قهوتك الأقرب لذوقك' : 'اكتملت الأسئلة'}>شكراً إنك شاركتنا تفضيلاتك.</Intro>
       {best ? <>
-        <div className="featured"><Card product={best.product} currency={catalog.rules.currency}>
+        <div className="featured"><Card product={best.product} currency={catalog.rules.currency} showPrice={false}>
           <h3>ليش اخترناها إلك؟</h3>
           <p>{best.reasons.length ? 'هالقهوة بتناسب اختياراتك.' : 'هاي أقرب قهوة متوفرة حسب إجاباتك.'}</p>
           {!!best.reasons.length && <ul>{best.reasons.map(reason => <li key={reason}>{ar(reason.split(' — ')[0])} — {ar(reason.split(' — ').slice(1).join(' — '))}</li>)}</ul>}
           <small>{Object.values(best.product.attributes).flat().map(ar).join(' · ')}</small>
         </Card></div>
-        {!!alternatives.length && <><h2>خيارات ثانية بتستاهل التجربة</h2><div className="cards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency}/>)}</div></>}
+        {!!alternatives.length && <><h2>خيارات ثانية بتستاهل التجربة</h2><div className="cards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency} showPrice={false}/>)}</div></>}
       </> : <p>تصفّح القائمة وشوف المنتجات المتوفرة.</p>}
-      <div className="actions"><a href="/menu" className="button">تصفّح القائمة كاملة</a><button className="outline" onClick={() => setResults(null)}>غيّر إجاباتك</button></div>
+      <div className="actions"><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer" className="button">اكتشف قائمة الكوفي هاوس</a><button className="outline" onClick={() => setResults(null)}>غيّر إجاباتك</button></div>
     </section>;
   }
   return <section className="wrap narrow">
@@ -274,7 +275,7 @@ function App() {
   return <>
     <header className="top"><div className="shell">
       <a className="brand" href="/" aria-label="بن و بندق — الصفحة الرئيسية"><img className="brandLogo" src="/brand-profile.jpg" alt="شعار بن و بندق"/></a>
-      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">مستشار القهوة</a><a aria-current={path === '/menu' ? 'page' : undefined} href="/menu">القائمة</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">الولاء</a></nav>
+      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">مستشار القهوة</a><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">الكوفي هاوس</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">الولاء</a></nav>
       {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>تسجيل الخروج</button>}</Task>}
     </div></header>
     <main>{page}</main>
