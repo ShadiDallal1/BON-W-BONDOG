@@ -42,9 +42,15 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   assert.equal(catalog.questions.length,7);
   assert.deepEqual(catalog.questions.find(q => q.key === 'milk').options,['With milk','Without milk']);
   assert.deepEqual(catalog.questions.find(q => q.key === 'temperature').options,['Hot','Iced']);
+  assert.deepEqual(catalog.questions.find(q => q.key === 'flavor').options,['Chocolate','Caramel','Nutty','Classic coffee flavor']);
   const allowedNames = new Set(recommendationProducts.map(product => product.name));
   assert.equal(allowedNames.size,16);
+  assert.ok(allowedNames.has('آيس كوفي'));
+  assert.ok(allowedNames.has('Iced Coffee Diet'));
+  assert.ok(allowedNames.has('كابتشينو (أفوخ)'));
   assert.deepEqual(catalog.products.filter(product => product.category === 'Coffee').map(product => product.name).sort(),[...allowedNames].sort());
+  assert.equal(recommendationProducts.find(product=>product.name==='قهوة بن وبندق')?.image,'/product-images/bn-bondoq-coffee.png');
+  assert.ok(catalog.products.filter(product=>product.category==='Coffee').every(product=>product.image.startsWith('/product-images/')));
   assert.ok(catalog.products.some(product => product.category === 'Nuts'));
   const caramel = {strength:'Medium',sweetness:'Medium sweet',milk:'With milk',temperature:'Hot',flavor:'Caramel',intensity:'Balanced',body:'Creamy'};
   await publicClient('/recommend',400,'POST',{answers:{}});
@@ -53,8 +59,20 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   assert.ok(picks.slice(1).length > 0);
   assert.ok(picks.every(pick => allowedNames.has(pick.product.name)));
   assert.ok(picks.every(pick => pick.product.category === 'Coffee'));
+  const temperatureCases = [
+    {temperature:'Hot',answers:{strength:'Medium',sweetness:'Not sweet',milk:'Without milk',temperature:'Hot',flavor:'Classic coffee flavor',intensity:'Mild',body:'Light'}},
+    {temperature:'Hot',answers:{strength:'Medium',sweetness:'Very sweet',milk:'With milk',temperature:'Hot',flavor:'Chocolate',intensity:'Balanced',body:'Creamy'}},
+    {temperature:'Iced',answers:{strength:'Strong',sweetness:'Not sweet',milk:'Without milk',temperature:'Iced',flavor:'Classic coffee flavor',intensity:'Intense',body:'Light'}},
+    {temperature:'Iced',answers:{strength:'Medium',sweetness:'Slightly sweet',milk:'With milk',temperature:'Iced',flavor:'Classic coffee flavor',intensity:'Balanced',body:'Creamy'}}
+  ];
+  for (const scenario of temperatureCases) {
+    const recommendations = await publicClient('/recommend',200,'POST',{answers:scenario.answers});
+    assert.ok(recommendations.length > 0);
+    assert.ok(recommendations.every(({product}) => [].concat(product.attributes.temperature).includes(scenario.temperature)));
+  }
   await publicClient('/recommend',400,'POST',{answers:{...caramel,milk:'Either is fine'}});
   await publicClient('/recommend',400,'POST',{answers:{...caramel,temperature:'Both'}});
+  await publicClient('/recommend',400,'POST',{answers:{...caramel,flavor:'Fruity'}});
   const espresso = {...caramel,strength:'Strong',sweetness:'Not sweet',milk:'Without milk',temperature:'Hot',flavor:'Classic coffee flavor',intensity:'Intense',body:'Light'};
   const espressoPicks = await publicClient('/recommend',200,'POST',{answers:espresso});
   assert.ok(espressoPicks.some(pick => pick.product.name === 'Espresso'));
@@ -64,7 +82,7 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   const staffFields = {phone:'+970599000001',password:'test-password-2026'};
   await staff('/login',401,'POST',staffFields);
   await staff('/login',200,'POST',{...staffFields,staff:true});
-  for (const [key,retired] of [['milk','Either is fine'],['temperature','Both']]) {
+  for (const [key,retired] of [['milk','Either is fine'],['temperature','Both'],['flavor','Fruity'],['flavor','\u0646\u0643\u0647\u0629 \u0627\u0644\u0641\u0648\u0627\u0643\u0647']]) {
     const questions = catalog.questions.map(q => q.key === key ? {...q,options:[...q.options,retired]} : q);
     await staff('/staff/questions',400,'PUT',{questions});
   }
@@ -234,6 +252,7 @@ test('legacy question settings migrate away from retired neutral answers',async 
   const legacyQuestions = defaultQuestions.map(q => {
     if (q.key === 'milk') return {...q,options:[...q.options,'Either is fine'],neutral:'Either is fine'};
     if (q.key === 'temperature') return {...q,options:[...q.options,'Both'],neutral:'Both'};
+    if (q.key === 'flavor') return {...q,options:[...q.options,'Fruity','\u0646\u0643\u0647\u0629 \u0627\u0644\u0641\u0648\u0627\u0643\u0647']};
     return q;
   });
   const legacy = new DatabaseSync(file);
@@ -243,6 +262,7 @@ test('legacy question settings migrate away from retired neutral answers',async 
   save.run('questions',JSON.stringify(legacyQuestions));
   const legacyProducts = [
     ...defaultProducts.filter(product => product.category === 'Nuts'),
+    {name:'Iced Coffee '+String.fromCharCode(74,117,115,116),category:'Coffee',price:10,attributes:{}},
     ...['Caramel Latte','House Espresso','Iced Mocha','Flat White','Cold Brew','\u0643\u0627\u0633\u0629 \u0642\u0647\u0648\u0629 \u0628\u0646 \u0648\u0628\u0646\u062f\u0642','\u0643\u0627\u0628\u062a\u0634\u064a\u0646\u0648(\u0623\u0641\u0648\u062e)'].map(name => ({name,category:'Coffee',price:10,attributes:{}}))
   ];
   const addProduct = legacy.prepare('INSERT INTO products(data) VALUES (?)');
@@ -263,6 +283,7 @@ test('legacy question settings migrate away from retired neutral answers',async 
   assert.equal(migrated.questions.find(q => q.key === 'milk').neutral,'');
   assert.deepEqual(migrated.questions.find(q => q.key === 'temperature').options,['Hot','Iced']);
   assert.equal(migrated.questions.find(q => q.key === 'temperature').neutral,'');
+  assert.deepEqual(migrated.questions.find(q => q.key === 'flavor').options,defaultQuestions.find(q => q.key === 'flavor').options);
   assert.deepEqual(migrated.products.filter(product => product.category === 'Coffee').map(product => product.name).sort(),[...recommendationProducts.map(product => product.name)].sort());
   const migratedNuts = db.prepare('SELECT data FROM products').all().map(row => JSON.parse(row.data)).filter(product => product.category === 'Nuts').sort((a,b) => a.name.localeCompare(b.name));
   assert.deepEqual(migratedNuts,defaultProducts.filter(product => product.category === 'Nuts').sort((a,b) => a.name.localeCompare(b.name)));

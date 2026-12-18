@@ -45,7 +45,7 @@ test('offline service worker caches public catalog data and leaves loyalty API t
   assert.deepEqual(await (await request('/api/catalog')).json(),{products:[]});
   online = false;
   assert.deepEqual(await (await request('/api/catalog')).json(),{products:[]});
-  for (const route of ['/api/membership','/api/staff/overview','/api/session','/api/loyalty','/api/catalog?private=1']) assert.equal(request(route),undefined);
+  for (const route of ['/api/membership','/api/staff/overview','/api/session','/api/loyalty','/api/loyalty-page','/api/catalog?private=1']) assert.equal(request(route),undefined);
   assert.equal(request('/api/claim','POST'),undefined);
   assert.equal(stored.size,1);
 });

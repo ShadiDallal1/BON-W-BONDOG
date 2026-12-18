@@ -1,4 +1,5 @@
 import React, {useEffect,useState} from 'react';
+import LoyaltyPage from './loyalty-page.jsx';
 import {createRoot} from 'react-dom/client';
 import {Staff} from './staff.jsx';
 import {MembershipCard,ScanCode,WebsiteShare} from './membership-ui.jsx';
@@ -30,8 +31,8 @@ export const date = value => new Date(value).toLocaleString('ar-PS');
 const words = {
   'Coffee':'قهوة','Nuts':'مكسرات','All':'الكل','Hot':'ساخنة','Iced':'مثلجة',
   'Light':'خفيفة','Medium':'متوسطة','Strong':'قوية','Not sweet':'من دون حلاوة','Slightly sweet':'حلاوتها خفيفة','Medium sweet':'حلاوتها متوسطة','Very sweet':'حلوة جداً',
-  'With milk':'مع الحليب','Without milk':'من دون حليب','Chocolate':'شوكولاتة','Caramel':'كراميل','Nutty':'بنكهة المكسرات','Fruity':'بنكهة الفواكه','Classic coffee flavor':'نكهة القهوة الأصيلة','Mild':'خفيف','Balanced':'متوازن','Intense':'قوي','Creamy':'كريمية','No preference':'ما عندي تفضيل',
-  'White Mocha':'\u0648\u0627\u064a\u062a \u0645\u0648\u0643\u0627','Espresso':'\u0625\u0633\u0628\u0631\u064a\u0633\u0648','Nescafe':'\u0646\u0633\u0643\u0627\u0641\u064a\u0647','Mocha':'\u0645\u0648\u0643\u0627','Americano':'\u0623\u0645\u0631\u064a\u0643\u0627\u0646\u0648','Iced Latte':'\u0622\u064a\u0633 \u0644\u0627\u062a\u064a\u0647','Iced Spanish Latte':'\u0622\u064a\u0633 \u0633\u0628\u0627\u0646\u064a\u0634 \u0644\u0627\u062a\u064a\u0647','Iced Americano':'\u0622\u064a\u0633 \u0623\u0645\u0631\u064a\u0643\u0627\u0646\u0648','Iced Mocha':'\u0622\u064a\u0633 \u0645\u0648\u0643\u0627','Iced Caramel Latte':'\u0622\u064a\u0633 \u0643\u0631\u0627\u0645\u064a\u0644 \u0644\u0627\u062a\u064a\u0647','Iced Vanilla Latte':'\u0622\u064a\u0633 \u0641\u0627\u0646\u064a\u0644\u0627 \u0644\u0627\u062a\u064a\u0647','Iced Hazelnut Latte':'\u0622\u064a\u0633 \u0628\u0646\u062f\u0642 \u0644\u0627\u062a\u064a\u0647','Iced Coffee Diet':'\u0622\u064a\u0633 \u0643\u0648\u0641\u064a \u062f\u0627\u064a\u062a','Iced Coffee Just':'\u0622\u064a\u0633 \u0643\u0648\u0641\u064a \u062c\u0633\u062a','Roasted Almonds':'\u0644\u0648\u0632 \u0645\u062d\u0645\u0651\u0635','House Nut Mix':'\u062e\u0644\u0637\u0629 \u0645\u0643\u0633\u0631\u0627\u062a \u0627\u0644\u0645\u062d\u0644',
+  'With milk':'مع الحليب','Without milk':'من دون حليب','Chocolate':'شوكولاتة','Caramel':'كراميل','Nutty':'بنكهة المكسرات','Classic coffee flavor':'نكهة القهوة الأصيلة','Mild':'خفيف','Balanced':'متوازن','Intense':'قوي','Creamy':'كريمية','No preference':'ما عندي تفضيل',
+  'White Mocha':'\u0648\u0627\u064a\u062a \u0645\u0648\u0643\u0627','Espresso':'\u0625\u0633\u0628\u0631\u064a\u0633\u0648','Nescafe':'\u0646\u0633\u0643\u0627\u0641\u064a\u0647','Mocha':'\u0645\u0648\u0643\u0627','Americano':'\u0623\u0645\u0631\u064a\u0643\u0627\u0646\u0648','Iced Latte':'\u0622\u064a\u0633 \u0644\u0627\u062a\u064a\u0647','Iced Spanish Latte':'\u0622\u064a\u0633 \u0633\u0628\u0627\u0646\u064a\u0634 \u0644\u0627\u062a\u064a\u0647','Iced Americano':'\u0622\u064a\u0633 \u0623\u0645\u0631\u064a\u0643\u0627\u0646\u0648','Iced Mocha':'\u0622\u064a\u0633 \u0645\u0648\u0643\u0627','Iced Caramel Latte':'\u0622\u064a\u0633 \u0643\u0631\u0627\u0645\u064a\u0644 \u0644\u0627\u062a\u064a\u0647','Iced Vanilla Latte':'\u0622\u064a\u0633 \u0641\u0627\u0646\u064a\u0644\u0627 \u0644\u0627\u062a\u064a\u0647','Iced Hazelnut Latte':'\u0622\u064a\u0633 \u0628\u0646\u062f\u0642 \u0644\u0627\u062a\u064a\u0647','Iced Coffee Diet':'\u0622\u064a\u0633 \u0643\u0648\u0641\u064a \u062f\u0627\u064a\u062a','Roasted Almonds':'\u0644\u0648\u0632 \u0645\u062d\u0645\u0651\u0635','House Nut Mix':'\u062e\u0644\u0637\u0629 \u0645\u0643\u0633\u0631\u0627\u062a \u0627\u0644\u0645\u062d\u0644',
   'Regular / Large':'عادي / كبير','Espresso and milk':'إسبريسو وحليب','Black coffee':'قهوة سوداء','100 g / 250 g':'١٠٠ غ / ٢٥٠ غ','Contains almonds':'يحتوي على اللوز','Contains tree nuts':'يحتوي على مكسرات شجرية',
   'How strong do you like your coffee?':'كيف بتحب قهوتك؟','How strong do you like your coffee':'كيف بتحب قهوتك؟','How sweet do you prefer your coffee?':'بتحبها حلوة قديش؟','How sweet do you prefer your coffee':'بتحبها حلوة قديش؟','Do you prefer coffee with milk?':'بتفضّل قهوتك مع حليب؟','Do you prefer coffee with milk':'بتفضّل قهوتك مع حليب؟','What temperature do you prefer?':'بتحبها ساخنة ولا مثلجة؟','What temperature do you prefer':'بتحبها ساخنة ولا مثلجة؟','Which flavor profile do you prefer?':'أي نكهة بتحب؟','Which flavor profile do you prefer':'أي نكهة بتحب؟','How intense do you like the coffee taste?':'بتفضّل طعم القهوة قوي ولا خفيف؟','How intense do you like the coffee taste':'بتفضّل طعم القهوة قوي ولا خفيف؟','Do you prefer creamy or light drinks?':'بتحب المشروبات كريمية ولا خفيفة؟','Do you prefer creamy or light drinks':'بتحب المشروبات كريمية ولا خفيفة؟',
   'Purchase':'مشتريات','Reward redemption':'استبدال مكافأة','pending':'قيد الانتظار','claimed':'تم الاستلام','expired':'منتهي الصلاحية','Claimed':'تم الاستلام','Expired':'منتهي الصلاحية','Pending':'بانتظار الاستلام',
@@ -75,8 +76,9 @@ export function Task({children}) {
 export const Intro = ({title,children}) => <header className="intro"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
 
 function Home() {
-  return <>
-    <section className="hero">
+  const {data:catalog}=useLoad('/catalog');
+  return <div className="homePage">
+    <section className="hero homeHero">
       <div className="heroType">
         <p className="eyebrow">بن وبندق · قهوة ومكسرات</p>
         <h1>قهوتك،<br/>على <span className="heroAccent">مزاجك.</span></h1>
@@ -85,6 +87,7 @@ function Home() {
       </div>
       <div className="heroPhoto" role="img" aria-label="قهوة طازجة بفن اللاتيه"/>
     </section>
+    {catalog && <div className="homeAdvisor"><Quiz catalog={catalog}/></div>}
     <div className="wrap homepage">
       <section className="discovery">
         <div><p className="eyebrow">القائمة</p><h2>شو نفسك تشرب اليوم؟</h2><p>تصفّح القهوة والمكسرات واطلب من المحل.</p><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">شوف القهوة والمكسرات <span aria-hidden="true">←</span></a></div>
@@ -92,11 +95,11 @@ function Home() {
       </section>
       <aside className="companyLink"><a href="https://bonwbondoq.com/" target="_blank" rel="noopener noreferrer">اكتشف عالم بن وبندق <span aria-hidden="true">↗</span></a><p>اكتشف علب القهوة الجاهزة ومنتجات بن وبندق، واطلبها لتصل لباب بيتك.</p></aside>
     </div>
-  </>;
+  </div>;
 }
 
-function Card({product:p,currency,children,showPrice=true}) {
-  return <article className="card">
+function Card({product:p,currency,children,showPrice=true,recommendation=false}) {
+  return <article className={recommendation || !showPrice ? 'card recommendationCard' : 'card'}>
     {p.image && <img loading="lazy" src={p.image} alt={ar(p.name)}/>}
     <div className="cardBody"><div className="spread"><h2>{ar(p.name)}</h2>{showPrice && <strong>{money(p.price,currency)}</strong>}</div>
     <p>{ar(p.description)}</p><small>{[p.sizes,p.notes].filter(Boolean).map(ar).join(' · ')}</small>
@@ -130,13 +133,13 @@ function Quiz({catalog}) {
     return <section className="wrap">
       <Intro title={best ? 'قهوتك الأقرب لذوقك' : 'اكتملت الأسئلة'}>شكراً إنك شاركتنا تفضيلاتك.</Intro>
       {best ? <>
-        <div className="featured"><Card product={best.product} currency={catalog.rules.currency} showPrice={false}>
+        <div className="featured"><Card product={best.product} currency={catalog.rules.currency} showPrice={false} recommendation>
           <h3>ليش اخترناها إلك؟</h3>
           <p>{best.reasons.length ? 'هالقهوة بتناسب اختياراتك.' : 'هاي أقرب قهوة متوفرة حسب إجاباتك.'}</p>
           {!!best.reasons.length && <ul>{best.reasons.map(reason => <li key={reason}>{ar(reason.split(' — ')[0])} — {ar(reason.split(' — ').slice(1).join(' — '))}</li>)}</ul>}
           <small>{Object.values(best.product.attributes).flat().map(ar).join(' · ')}</small>
         </Card></div>
-        {!!alternatives.length && <><h2>خيارات ثانية بتستاهل التجربة</h2><div className="cards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency} showPrice={false}/>)}</div></>}
+        {!!alternatives.length && <><h2>خيارات ثانية بتستاهل التجربة</h2><div className="cards recommendationCards">{alternatives.map(({product}) => <Card key={product.id} product={product} currency={catalog.rules.currency} showPrice={false}/>)}</div></>}
       </> : <p>تصفّح القائمة وشوف المنتجات المتوفرة.</p>}
       <div className="actions"><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer" className="button">اكتشف قائمة الكوفي هاوس</a><button className="outline" onClick={() => setResults(null)}>غيّر إجاباتك</button></div>
     </section>;
@@ -255,11 +258,13 @@ function CatalogPage({path,user}) {
 
 function App() {
   const path = location.pathname.replace(/\/+$/,'') || '/';
+  const [loyaltyLanguage,setLoyaltyLanguage] = useState('ar');
   const {data:user,error,setData:setUser} = useLoad('/session');
   const admin = path === '/staff';
   const loyalty = ['/loyalty','/rewards','/claim','/membership'].includes(path);
   let page;
-  if (path === '/') page = <Home/>;
+  if (path === '/loyalty') page = <LoyaltyPage user={user} onUser={setUser} onLanguage={setLoyaltyLanguage}/>;
+  else if (path === '/') page = <Home/>;
   else if (path === '/share') page = <WebsiteShare/>;
   else if (['/menu','/quiz'].includes(path)) page = <CatalogPage path={path}/>;
   else if (loyalty || admin) {
@@ -275,11 +280,11 @@ function App() {
   return <>
     <header className="top"><div className="shell">
       <a className="brand" href="/" aria-label="بن و بندق — الصفحة الرئيسية"><img className="brandLogo" src="/brand-profile.jpg" alt="شعار بن و بندق"/></a>
-      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">مستشار القهوة</a><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">الكوفي هاوس</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">الولاء</a></nav>
-      {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>تسجيل الخروج</button>}</Task>}
+      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Coffee advisor" : "مستشار القهوة"}</a><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Coffee house' : "الكوفي هاوس"}</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Loyalty' : "الولاء"}</a></nav>
+      {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Sign out' : "تسجيل الخروج"}</button>}</Task>}
     </div></header>
     <main>{page}</main>
-    <footer><div className="shell"><span>بن و بندق</span><span><a href="/share">مشاركة الموقع</a> · <a href="/staff">لوحة الموظفين</a></span></div></footer>
+    <footer><div className="shell"><span>{path === '/loyalty' && loyaltyLanguage === 'en' ? "Bon & Bondoq" : "بن و بندق"}</span><span><a href="/share">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Share website" : "مشاركة الموقع"}</a> · <a href="/staff">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Staff dashboard" : "لوحة الموظفين"}</a></span></div></footer>
   </>;
 }
 

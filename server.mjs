@@ -16,6 +16,7 @@ const hour = 3600000;
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
 const integer = (value,min,max) => Number.isSafeInteger(value) && value >= min && value <= max;
 const fail = (status,message) => { throw Object.assign(new Error(message), { status }); };
+const retiredFlavorAnswers = new Set(['Fruity','\u0646\u0643\u0647\u0629 \u0627\u0644\u0641\u0648\u0627\u0643\u0647','\u0628\u0646\u0643\u0647\u0629 \u0627\u0644\u0641\u0648\u0627\u0643\u0647']);
 async function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   const key = await derive(password,salt,64);
   return salt + ':' + key.toString('hex');
@@ -34,9 +35,12 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
     CREATE TABLE IF NOT EXISTS purchases(id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, amount INTEGER NOT NULL, points INTEGER NOT NULL, employee INTEGER NOT NULL REFERENCES users, customer INTEGER REFERENCES users, created INTEGER NOT NULL, expires INTEGER NOT NULL, claimed INTEGER);
     CREATE TABLE IF NOT EXISTS rewards(id TEXT PRIMARY KEY, customer INTEGER NOT NULL REFERENCES users, threshold INTEGER NOT NULL, discount INTEGER NOT NULL, issued INTEGER NOT NULL, redeemed INTEGER, employee INTEGER REFERENCES users);
     CREATE UNIQUE INDEX IF NOT EXISTS pending_reward ON rewards(customer) WHERE redeemed IS NULL;
-    CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, customer INTEGER NOT NULL REFERENCES users, points INTEGER NOT NULL, purchase INTEGER UNIQUE REFERENCES purchases, reward TEXT UNIQUE REFERENCES rewards, created INTEGER NOT NULL);`);
+    CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, customer INTEGER NOT NULL REFERENCES users, points INTEGER NOT NULL, purchase INTEGER UNIQUE REFERENCES purchases, reward TEXT UNIQUE REFERENCES rewards, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS demo_wallets(id TEXT PRIMARY KEY, created INTEGER NOT NULL, merged_to INTEGER REFERENCES users);
+    CREATE TABLE IF NOT EXISTS demo_code_claims(code TEXT NOT NULL CHECK(code IN ('BON-001','BON-002','BON-003','BON-004','BON-005','BON-006','BON-007','BON-008','BON-009','BON-010')), customer INTEGER REFERENCES users, guest TEXT REFERENCES demo_wallets, points INTEGER NOT NULL DEFAULT 10 CHECK(points=10), claimed INTEGER NOT NULL, CHECK((customer IS NULL) != (guest IS NULL)), UNIQUE(code,customer), UNIQUE(code,guest));`);
   const get = (sql,...args) => db.prepare(sql).get(...args);
   const all = (sql,...args) => db.prepare(sql).all(...args);
+  if (!all('PRAGMA table_info(ledger)').some(column => column.name === 'demo_code')) db.exec('ALTER TABLE ledger ADD COLUMN demo_code TEXT');
   const run = (sql,...args) => db.prepare(sql).run(...args);
   const atomic = action => {
     db.exec('BEGIN IMMEDIATE');
@@ -54,6 +58,10 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
   });
   const storedQuestions = setting('questions');
   const updatedQuestions = storedQuestions.map(q => {
+    if (q.key === 'flavor') {
+      const options = q.options.filter(option => !retiredFlavorAnswers.has(option));
+      return {...q,options,neutral:retiredFlavorAnswers.has(q.neutral) ? '' : q.neutral};
+    }
     if (!['milk','temperature'].includes(q.key)) return q;
     const defaults = questions.find(question => question.key === q.key);
     return {...q,options:defaults.options,neutral:''};
@@ -61,7 +69,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
   if (JSON.stringify(storedQuestions) !== JSON.stringify(updatedQuestions)) save('questions',updatedQuestions);
   const normalizeProductName = name => String(name ?? '').normalize('NFKC').trim().toLocaleLowerCase('en');
   const recommendedByName = new Map(recommendationProducts.map(product => [normalizeProductName(product.name),product]));
-  const previousCoffeeAliases = new Map([['house espresso','Espresso'],['???? ???? ?? ?????','قهوة بون وبندق'],['????????(????)','كابتشينو أفوخ']]);
+  const previousCoffeeAliases = new Map([['house espresso','Espresso'],['قهوة بون وبندق','قهوة بن وبندق'],['????????(????)','كابتشينو (أفوخ)'],['كابتشينو أفوخ','كابتشينو (أفوخ)']]);
   const retainedCoffee = new Set();
   atomic(() => {
     for (const row of all('SELECT id,data FROM products ORDER BY id')) {
@@ -107,11 +115,42 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       req.session = hash(session[1]);
       req.user = get('SELECT u.id,u.phone,u.name,u.role,u.points FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.hash=? AND s.expires>?',req.session,now());
     }
+    const visitor = /(?:^|;\s*)bondog_guest=([\da-f]{64})(?:;|$)/.exec(req.headers.cookie ?? '');
+    req.demoGuest = visitor ? hash(visitor[1]) : undefined;
     next();
   });
   const staff = (req,res,next) => req.user?.role === 'staff' ? next() : fail(403,'Staff access required.');
   const customer = (req,res,next) => req.user?.role === 'customer' ? next() : fail(401,'Sign in to your customer account.');
+  function attachGuestCodes(req,res,userId) {
+    if (!req.demoGuest) return;
+    const guestWallet = get('SELECT merged_to FROM demo_wallets WHERE id=?',req.demoGuest);
+    if (!guestWallet || guestWallet.merged_to) {
+      res.clearCookie('bondog_guest');
+      return;
+    }
+    const guestClaims = all('SELECT code,points,claimed FROM demo_code_claims WHERE guest=? ORDER BY claimed',req.demoGuest);
+    let transferred = 0;
+    atomic(() => {
+      for (const claim of guestClaims) {
+        if (get('SELECT code FROM demo_code_claims WHERE code=? AND customer=?',claim.code,userId)) {
+          run('DELETE FROM demo_code_claims WHERE code=? AND guest=?',claim.code,req.demoGuest);
+          continue;
+        }
+        run('UPDATE demo_code_claims SET customer=?,guest=NULL WHERE code=? AND guest=?',userId,claim.code,req.demoGuest);
+        run('UPDATE users SET points=points+? WHERE id=?',claim.points,userId);
+        run('INSERT INTO ledger(customer,points,demo_code,created) VALUES (?,?,?,?)',userId,claim.points,claim.code,claim.claimed);
+        transferred += claim.points;
+      }
+      run('UPDATE demo_wallets SET merged_to=? WHERE id=?',userId,req.demoGuest);
+    });
+    if (transferred) {
+      membership.changed(userId);
+      issueReward(userId);
+    }
+    res.clearCookie('bondog_guest');
+  }
   function signIn(req,res,user) {
+    attachGuestCodes(req,res,user.id);
     const key = token();
     if (req.session) run('DELETE FROM sessions WHERE hash=?',req.session);
     run('DELETE FROM sessions WHERE expires<=?',now());
@@ -180,6 +219,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       const neutral = clean(q?.neutral,80);
       if (!label || options.length < 2 || options.length > 12 || options.includes('') || new Set(options).size !== options.length || (neutral && !options.includes(neutral)) || !integer(q.weight,1,10)) fail(400,'Enter valid, unique answers and weights from 1 to 10.');
       if (['milk','temperature'].includes(previous.key) && (neutral || options.length !== previous.options.length || options.some(option => !previous.options.includes(option)))) fail(400,'Enter valid, unique answers and weights from 1 to 10.');
+      if (previous.key === 'flavor' && options.some(option => retiredFlavorAnswers.has(option))) fail(400,'Enter valid, unique answers and weights from 1 to 10.');
       return {...previous,label,options,neutral,weight:q.weight};
     });
     for (const p of catalog().filter(p => p.category === 'Coffee')) {
@@ -199,7 +239,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
     const image = clean(req.body.image,2800000);
     if (!integer(id,0,Number.MAX_SAFE_INTEGER) || !['Coffee','Nuts'].includes(category) || !name || !description ||
         !Number.isFinite(price) || price <= 0 || price > 100000) fail(400,'Enter a category, name, description and valid price.');
-    if (image && !/^https:\/\/[^\s]+$/.test(image) && !/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(image)) fail(400,'Use an HTTPS image or upload a JPEG, PNG or WebP.');
+    if (image && !/^https:\/\/[^\s]+$/.test(image) && !/^\/product-images\/[a-z0-9._-]+$/i.test(image) && !/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(image)) fail(400,'Use an HTTPS image, a local product image, or upload a JPEG, PNG or WebP.');
     const attributes = {};
     if (category === 'Coffee') for (const q of setting('questions')) {
       const values = [].concat(req.body.attributes?.[q.key] ?? []);
@@ -239,7 +279,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       account:get('SELECT id,phone,name,points FROM users WHERE id=?',id),
       rules:setting('rules'),
       reward:issueReward(id),
-      transactions:all('SELECT points,purchase,reward,created FROM ledger WHERE customer=? ORDER BY id DESC',id),
+      transactions:all('SELECT points,purchase,reward,CASE WHEN demo_code IS NOT NULL THEN 1 ELSE NULL END AS demo_code,created FROM ledger WHERE customer=? ORDER BY id DESC',id),
       redeemed:all('SELECT id,threshold,discount,issued,redeemed FROM rewards WHERE customer=? AND redeemed IS NOT NULL ORDER BY redeemed DESC',id)
     };
   }
@@ -249,6 +289,59 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
   app.get('/api/loyalty',customer,(req,res) => res.json({
     ...atomic(() => dashboard(req.user.id))
   }));
+  function demoGuest(req,res) {
+    let id = req.demoGuest;
+    if (id && get('SELECT merged_to FROM demo_wallets WHERE id=?',id)?.merged_to) {
+      id = undefined;
+      req.demoGuest = undefined;
+    }
+    if (!id) {
+      const secret = token();
+      id = hash(secret);
+      res.cookie('bondog_guest',secret,{httpOnly:true,sameSite:'lax',secure:origin?.startsWith('https://') ?? req.secure,maxAge:30*24*hour});
+      req.demoGuest = id;
+    }
+    run('INSERT OR IGNORE INTO demo_wallets(id,created) VALUES (?,?)',id,now());
+    return id;
+  }
+  app.get('/api/loyalty-page',(req,res) => {
+    if (req.user?.role === 'customer') {
+      const result = atomic(() => dashboard(req.user.id));
+      result.guest = false;
+      result.marketing = !!get('SELECT marketing FROM memberships WHERE customer=?',req.user.id)?.marketing;
+      return res.json(result);
+    }
+    const guest = demoGuest(req,res);
+    const points = get('SELECT COALESCE(SUM(points),0) AS points FROM demo_code_claims WHERE guest=?',guest).points;
+    return res.json({
+      guest:true,account:{id:null,name:'Visitor',points},rules:setting('rules'),reward:null,redeemed:[],marketing:false,
+      transactions:all('SELECT points,1 AS demo_code,claimed AS created FROM demo_code_claims WHERE guest=? ORDER BY claimed DESC',guest)
+    });
+  });
+  app.post('/api/loyalty/demo-code',(req,res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+    if (!/^BON-00[1-9]$|^BON-010$/.test(code)) fail(400,'This visitor code is invalid.');
+    const time = now();
+    if (req.user?.role === 'customer') {
+      const result = atomic(() => {
+        if (get('SELECT code FROM demo_code_claims WHERE code=? AND customer=?',code,req.user.id)) fail(409,'This code has already been used for this account.');
+        run('INSERT INTO demo_code_claims(code,customer,points,claimed) VALUES (?,?,10,?)',code,req.user.id,time);
+        run('UPDATE users SET points=points+10 WHERE id=?',req.user.id);
+        run('INSERT INTO ledger(customer,points,demo_code,created) VALUES (?,10,?,?)',req.user.id,code,time);
+        const reward = issueReward(req.user.id);
+        membership.changed(req.user.id);
+        return {earned:10,reward};
+      });
+      return res.json(result);
+    }
+    const guest = demoGuest(req,res);
+    const result = atomic(() => {
+      if (get('SELECT code FROM demo_code_claims WHERE code=? AND guest=?',code,guest)) fail(409,'This code has already been used for this visitor wallet.');
+      run('INSERT INTO demo_code_claims(code,guest,points,claimed) VALUES (?,?,10,?)',code,guest,time);
+      return {earned:10,points:get('SELECT SUM(points) AS points FROM demo_code_claims WHERE guest=?',guest).points};
+    });
+    res.json(result);
+  });
   const base = req => origin || req.protocol+'://'+req.get('host');
   app.get('/api/staff/home-qr',staff,async (req,res) => {
     const url = new URL('/',base(req)).href;
