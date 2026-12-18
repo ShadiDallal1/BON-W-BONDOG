@@ -4,7 +4,7 @@ import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import QRCode from 'qrcode';
-import { products, questions, rank } from './catalog.mjs';
+import { products, questions, rank, recommendationProducts } from './catalog.mjs';
 import { installMembership } from './membership.mjs';
 import { installSharing } from './sharing.mjs';
 
@@ -51,6 +51,39 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
     save('rules',initialRules);
     save('questions',questions);
     for (const product of products) run('INSERT INTO products(data) VALUES (?)',JSON.stringify(product));
+  });
+  const storedQuestions = setting('questions');
+  const updatedQuestions = storedQuestions.map(q => {
+    if (!['milk','temperature'].includes(q.key)) return q;
+    const defaults = questions.find(question => question.key === q.key);
+    return {...q,options:defaults.options,neutral:''};
+  });
+  if (JSON.stringify(storedQuestions) !== JSON.stringify(updatedQuestions)) save('questions',updatedQuestions);
+  const normalizeProductName = name => String(name ?? '').normalize('NFKC').trim().toLocaleLowerCase('en');
+  const recommendedByName = new Map(recommendationProducts.map(product => [normalizeProductName(product.name),product]));
+  const previousCoffeeAliases = new Map([['house espresso','Espresso'],['???? ???? ?? ?????','قهوة بون وبندق'],['????????(????)','كابتشينو أفوخ']]);
+  const retainedCoffee = new Set();
+  atomic(() => {
+    for (const row of all('SELECT id,data FROM products ORDER BY id')) {
+      const existing = JSON.parse(row.data);
+      if (existing.category !== 'Coffee') continue;
+      const previousName = normalizeProductName(existing.name);
+      const targetName = previousCoffeeAliases.get(previousName) ?? previousName;
+      const targetKey = normalizeProductName(targetName);
+      const target = recommendedByName.get(targetKey);
+      if (!target || retainedCoffee.has(targetKey)) {
+        run('DELETE FROM products WHERE id=?',row.id);
+        continue;
+      }
+      run('UPDATE products SET data=? WHERE id=?',JSON.stringify(target),row.id);
+      retainedCoffee.add(targetKey);
+    }
+    for (const product of recommendationProducts) {
+      const key = normalizeProductName(product.name);
+      if (retainedCoffee.has(key)) continue;
+      run('INSERT INTO products(data) VALUES (?)',JSON.stringify(product));
+      retainedCoffee.add(key);
+    }
   });
   const phoneNumber = value => clean(value,32).replace(/[ ()-]/g,'');
   const validPhone = value => /^\+?\d{7,15}$/.test(value);
@@ -146,6 +179,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       const options = Array.isArray(q?.options) ? q.options.map(option => clean(option,80)) : [];
       const neutral = clean(q?.neutral,80);
       if (!label || options.length < 2 || options.length > 12 || options.includes('') || new Set(options).size !== options.length || (neutral && !options.includes(neutral)) || !integer(q.weight,1,10)) fail(400,'Enter valid, unique answers and weights from 1 to 10.');
+      if (['milk','temperature'].includes(previous.key) && (neutral || options.length !== previous.options.length || options.some(option => !previous.options.includes(option)))) fail(400,'Enter valid, unique answers and weights from 1 to 10.');
       return {...previous,label,options,neutral,weight:q.weight};
     });
     for (const p of catalog().filter(p => p.category === 'Coffee')) {

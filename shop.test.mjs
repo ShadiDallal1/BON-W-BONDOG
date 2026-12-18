@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { DatabaseSync } from 'node:sqlite';
+import { questions as defaultQuestions, products as defaultProducts, recommendationProducts } from './catalog.mjs';
 import test from 'node:test';
 import { makeApp } from './server.mjs';
 import { publicWebsite } from './sharing.mjs';
@@ -38,17 +40,34 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   const other = client();
   const catalog = await publicClient('/catalog',200);
   assert.equal(catalog.questions.length,7);
+  assert.deepEqual(catalog.questions.find(q => q.key === 'milk').options,['With milk','Without milk']);
+  assert.deepEqual(catalog.questions.find(q => q.key === 'temperature').options,['Hot','Iced']);
+  const allowedNames = new Set(recommendationProducts.map(product => product.name));
+  assert.equal(allowedNames.size,16);
+  assert.deepEqual(catalog.products.filter(product => product.category === 'Coffee').map(product => product.name).sort(),[...allowedNames].sort());
   assert.ok(catalog.products.some(product => product.category === 'Nuts'));
   const caramel = {strength:'Medium',sweetness:'Medium sweet',milk:'With milk',temperature:'Hot',flavor:'Caramel',intensity:'Balanced',body:'Creamy'};
   await publicClient('/recommend',400,'POST',{answers:{}});
   const picks = await publicClient('/recommend',200,'POST',{answers:caramel});
-  assert.equal(picks[0].product.name,'Caramel Latte');
-  assert.equal(picks[0].score,100);
+  assert.equal(picks.length,3);
+  assert.ok(picks.slice(1).length > 0);
+  assert.ok(picks.every(pick => allowedNames.has(pick.product.name)));
   assert.ok(picks.every(pick => pick.product.category === 'Coffee'));
+  await publicClient('/recommend',400,'POST',{answers:{...caramel,milk:'Either is fine'}});
+  await publicClient('/recommend',400,'POST',{answers:{...caramel,temperature:'Both'}});
+  const espresso = {...caramel,strength:'Strong',sweetness:'Not sweet',milk:'Without milk',temperature:'Hot',flavor:'Classic coffee flavor',intensity:'Intense',body:'Light'};
+  const espressoPicks = await publicClient('/recommend',200,'POST',{answers:espresso});
+  assert.ok(espressoPicks.some(pick => pick.product.name === 'Espresso'));
+  assert.ok(espressoPicks.length > 1);
+  assert.ok(espressoPicks.slice(1).every(pick => allowedNames.has(pick.product.name)));
 
   const staffFields = {phone:'+970599000001',password:'test-password-2026'};
   await staff('/login',401,'POST',staffFields);
   await staff('/login',200,'POST',{...staffFields,staff:true});
+  for (const [key,retired] of [['milk','Either is fine'],['temperature','Both']]) {
+    const questions = catalog.questions.map(q => q.key === key ? {...q,options:[...q.options,retired]} : q);
+    await staff('/staff/questions',400,'PUT',{questions});
+  }
   const profile = await customer('/register',200,'POST',{name:'Test Customer',phone:'+970599000002',password:'test-user-password'});
   assert.match(db.prepare('SELECT code FROM memberships WHERE customer=?').get(profile.id).code,/^BWB:/);
   await other('/register',200,'POST',{name:'Other Customer',phone:'+970599000003',password:'test-user-password'});
@@ -206,4 +225,45 @@ test('additive membership migrations preserve legacy accounts and shop data acro
       assert.equal(code,memberCode);
     } finally { db.close(); }
   }
+});
+
+
+test('legacy question settings migrate away from retired neutral answers',async t => {
+  const directory = await mkdtemp(join(tmpdir(),'bondog-question-migration-'));
+  const file = join(directory,'legacy.sqlite');
+  const legacyQuestions = defaultQuestions.map(q => {
+    if (q.key === 'milk') return {...q,options:[...q.options,'Either is fine'],neutral:'Either is fine'};
+    if (q.key === 'temperature') return {...q,options:[...q.options,'Both'],neutral:'Both'};
+    return q;
+  });
+  const legacy = new DatabaseSync(file);
+  legacy.exec('CREATE TABLE settings(key TEXT PRIMARY KEY,data TEXT NOT NULL); CREATE TABLE products(id INTEGER PRIMARY KEY,data TEXT NOT NULL)');
+  const save = legacy.prepare('INSERT INTO settings(key,data) VALUES (?,?)');
+  save.run('rules',JSON.stringify({}));
+  save.run('questions',JSON.stringify(legacyQuestions));
+  const legacyProducts = [
+    ...defaultProducts.filter(product => product.category === 'Nuts'),
+    ...['Caramel Latte','House Espresso','Iced Mocha','Flat White','Cold Brew','\u0643\u0627\u0633\u0629 \u0642\u0647\u0648\u0629 \u0628\u0646 \u0648\u0628\u0646\u062f\u0642','\u0643\u0627\u0628\u062a\u0634\u064a\u0646\u0648(\u0623\u0641\u0648\u062e)'].map(name => ({name,category:'Coffee',price:10,attributes:{}}))
+  ];
+  const addProduct = legacy.prepare('INSERT INTO products(data) VALUES (?)');
+  for (const product of legacyProducts) addProduct.run(JSON.stringify(product));
+  legacy.close();
+  const {app,db} = await makeApp({file,origin:'http://migration.example'});
+  const server = app.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    db.close();
+    await rm(directory,{recursive:true,force:true});
+  });
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/catalog`);
+  assert.equal(response.status,200);
+  const migrated = await response.json();
+  assert.deepEqual(migrated.questions.find(q => q.key === 'milk').options,['With milk','Without milk']);
+  assert.equal(migrated.questions.find(q => q.key === 'milk').neutral,'');
+  assert.deepEqual(migrated.questions.find(q => q.key === 'temperature').options,['Hot','Iced']);
+  assert.equal(migrated.questions.find(q => q.key === 'temperature').neutral,'');
+  assert.deepEqual(migrated.products.filter(product => product.category === 'Coffee').map(product => product.name).sort(),[...recommendationProducts.map(product => product.name)].sort());
+  const migratedNuts = db.prepare('SELECT data FROM products').all().map(row => JSON.parse(row.data)).filter(product => product.category === 'Nuts').sort((a,b) => a.name.localeCompare(b.name));
+  assert.deepEqual(migratedNuts,defaultProducts.filter(product => product.category === 'Nuts').sort((a,b) => a.name.localeCompare(b.name)));
 });
