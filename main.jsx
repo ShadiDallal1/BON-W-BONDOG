@@ -220,7 +220,7 @@ function Quiz({catalog}) {
   const q = catalog.questions[step];
   if (results) {
     const [best,...alternatives] = results;
-    return <section className="wrap">
+    return <section className="wrap quizResults">
       <Intro title={best ? 'قهوتك الأقرب لذوقك' : 'اكتملت الأسئلة'}>شكراً إنك شاركتنا تفضيلاتك.</Intro>
       {best ? <>
         <div className="featured"><Card product={best.product} currency={catalog.rules.currency} showPrice={false} recommendation>

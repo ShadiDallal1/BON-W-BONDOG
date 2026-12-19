@@ -296,6 +296,9 @@ code{overflow-wrap:anywhere}
 }
 .recommendationCard .cardBody>.spread{display:block;min-width:0}
 .recommendationCard .cardBody h2{min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(min-width:801px){.homeAdvisor .recommendationCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.homeAdvisor .wrap.quizResults{width:min(900px,calc(100% - 28px));max-width:900px}
+@media(max-width:620px){.homeAdvisor .wrap.quizResults{width:calc(100% - 16px)}}
 
 .homeAdvisor{scroll-margin-top:1rem}
 .headerActions{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex:none}
