@@ -49,12 +49,21 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
   };
   const setting = key => JSON.parse(get('SELECT data FROM settings WHERE key=?',key).data);
   const save = (key,data) => run('INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET data=excluded.data',key,JSON.stringify(data));
-  const initialRules = {spend:10, threshold:10, discount:10, expiryMinutes:30, currency:'ILS'};
+  const initialRules = {spend:10, threshold:100, discount:10, expiryMinutes:30, currency:'ILS'};
   atomic(() => {
     if (get('SELECT key FROM settings WHERE key=?','rules')) return;
     save('rules',initialRules);
     save('questions',questions);
     for (const product of products) run('INSERT INTO products(data) VALUES (?)',JSON.stringify(product));
+  });
+  if(!get('SELECT key FROM settings WHERE key=?','migration_reward_threshold_100'))atomic(()=>{
+    const storedRules=setting('rules');
+    if(storedRules.threshold===10)save('rules',{...storedRules,threshold:100});
+    save('migration_reward_threshold_100',{applied:true});
+  });
+  if(!get('SELECT key FROM settings WHERE key=?','migration_pending_rewards_threshold_100'))atomic(()=>{
+    run('UPDATE rewards SET threshold=100 WHERE redeemed IS NULL AND threshold=10');
+    save('migration_pending_rewards_threshold_100',{applied:true});
   });
   const storedQuestions = setting('questions');
   const updatedQuestions = storedQuestions.map(q => {
@@ -266,10 +275,10 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
   });
 
   function issueReward(customerId) {
-    const current = get('SELECT * FROM rewards WHERE customer=? AND redeemed IS NULL',customerId);
-    if (current) return current;
     const {threshold,discount} = setting('rules');
     if (get('SELECT points FROM users WHERE id=?',customerId).points < threshold) return null;
+    const current = get('SELECT * FROM rewards WHERE customer=? AND redeemed IS NULL',customerId);
+    if (current) return current;
     const id = randomBytes(16).toString('hex');
     run('INSERT INTO rewards(id,customer,threshold,discount,issued) VALUES (?,?,?,?,?)',id,customerId,threshold,discount,now());
     return get('SELECT * FROM rewards WHERE id=?',id);
@@ -405,6 +414,7 @@ export async function makeApp({file = process.env.DB_FILE || 'bondog.sqlite', or
       const reward = get('SELECT * FROM rewards WHERE id=?',clean(req.body.id,64));
       if (!reward) fail(404,'Reward not found.');
       if (reward.redeemed) fail(409,'This reward has already been redeemed.');
+      if (reward.threshold < setting('rules').threshold) fail(409,'Reward is not available under the current loyalty rules.');
       const time = now();
       if (!run('UPDATE users SET points=points-? WHERE id=? AND points>=?',reward.threshold,reward.customer,reward.threshold).changes) fail(409,'The customer has insufficient points.');
       run('UPDATE rewards SET redeemed=?,employee=? WHERE id=?',time,req.user.id,reward.id);

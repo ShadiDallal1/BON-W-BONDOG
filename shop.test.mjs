@@ -108,7 +108,7 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   assert.equal(home.url,'http://shop.example/');
   assert.match(home.image,/^data:image\/png;base64,/);
 
-  const created = await staff('/staff/purchases',201,'POST',{amount:100,stamp:true,member:member.code});
+  const created = await staff('/staff/purchases',201,'POST',{amount:1000,stamp:true,member:member.code});
   assert.match(created.image,/^data:image\/png;base64,/);
   const url = new URL(created.url);
   assert.equal(url.pathname,'/claim');
@@ -116,11 +116,11 @@ test('shop experience, staff authorization, and one-time loyalty transactions',a
   await publicClient('/claim',401,'POST',{token:key});
   await other('/claim',403,'POST',{token:key});
   const earned = await customer('/claim',200,'POST',{token:key});
-  assert.equal(earned.earned,10);
+  assert.equal(earned.earned,100);
   assert.equal(earned.stamped,true);
   await other('/claim',409,'POST',{token:key});
   const loyalty = await customer('/loyalty',200);
-  assert.equal(loyalty.account.points,10);
+  assert.equal(loyalty.account.points,100);
   assert.equal(loyalty.reward.discount,10);
   assert.equal(loyalty.transactions.length,1);
   assert.equal((await other('/loyalty',200)).account.points,0);
