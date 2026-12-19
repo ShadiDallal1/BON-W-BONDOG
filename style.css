@@ -296,3 +296,76 @@ code{overflow-wrap:anywhere}
 }
 .recommendationCard .cardBody>.spread{display:block;min-width:0}
 .recommendationCard .cardBody h2{min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
+
+.homeAdvisor{scroll-margin-top:1rem}
+.headerActions{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex:none}
+.languageToggle,.headerNotificationButton{min-width:38px;min-height:38px;padding:.3rem .5rem;border:1px solid rgba(248,243,233,.5);border-radius:10px;background:transparent;color:var(--cream);font-size:.78rem}
+.languageToggle:hover,.headerNotificationButton:hover{background:#ffffff18}
+.headerNotifications{position:relative;display:flex;align-items:center}
+.headerNotificationButton{position:relative;width:40px;padding:0;font-size:1rem}
+.headerNotificationBadge{position:absolute;top:-5px;inset-inline-end:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:11px;line-height:18px}
+.headerNotificationPanel{position:absolute;z-index:100;top:calc(100% + 10px);inset-inline-end:0;width:min(350px,calc(100vw - 24px));padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--navy);box-shadow:0 16px 40px #0003}
+.headerNotificationPanel>strong{display:block;margin-bottom:8px}
+.headerNotificationPanel p{margin:7px 0;color:#6c5140;font-size:.9rem}
+.headerNotificationPanel article{padding:10px 0;border-bottom:1px solid var(--line)}
+.headerNotificationPanel article:last-of-type{border:0}
+.headerNotificationPanel article p{margin:3px 0}
+.headerNotificationPanel a{display:inline-flex;margin-top:8px;color:var(--navy);font-weight:700}
+@media(max-width:900px){
+  .top .headerActions{grid-column:3;grid-row:1;min-width:0;gap:.25rem}
+  .top .headerActions .signOut{grid-column:auto;grid-row:auto;min-width:0}
+}
+@media(max-width:620px){
+  .top .headerActions{gap:.12rem}
+  .top .languageToggle,.top .headerNotificationButton{min-width:34px;width:34px;min-height:34px;padding:0;font-size:.68rem}
+  .top .signOut{font-size:0}
+  .top .signOut::after{content:'↪';font-size:1rem}
+  .headerNotificationPanel{position:fixed;top:62px;inset-inline:12px auto;width:calc(100vw - 24px);max-width:380px}
+}
+
+@media(max-width:900px){
+  .top .shell{direction:inherit}
+  .top.lang-en nav a:nth-child(1){order:1}
+  .top.lang-en nav a:nth-child(2){order:2}
+  .top.lang-en nav a:nth-child(3){order:3}
+}
+
+/* Global cream identity, transparent header, and circular source logo. */
+:root{background:#f5f0e7}
+html,body{min-height:100%;background:linear-gradient(180deg,#e9d8bd 0%,#f1e7d6 36%,#fffaf0 100%) fixed}
+#root,main{background:transparent}
+.top{background:transparent;color:#211b17;border-bottom:1px solid rgba(49,38,24,.14);box-shadow:none}
+.top nav a,.top .signOut{color:#211b17}
+.top a:hover,.top a[aria-current],footer a:hover{color:#74513a}
+.top .languageToggle,.top .headerNotificationButton{border-color:rgba(49,38,24,.35);background:transparent;color:#211b17}
+.top .languageToggle:hover,.top .headerNotificationButton:hover{background:rgba(116,81,58,.1)}
+.brandLogo{border-radius:50%;overflow:hidden;object-fit:cover}
+.homePage{background:linear-gradient(180deg,#e9d8bd 0%,#f1e7d6 36%,#fffaf0 100%)}
+.loyaltyPage{background:transparent}
+.lp-auth-entry{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.lp-auth-entry .lp-secondary-action{margin-top:0}
+.top{border:0;outline:0;box-shadow:none}
+.top nav a{font-size:1.04rem;font-weight:700}
+.accountModalBackdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;overflow-y:auto;padding:18px;background:rgba(18,20,28,.58);backdrop-filter:blur(4px)}
+.accountModal{position:relative;width:min(100%,470px);max-height:calc(100dvh - 36px);overflow-y:auto;padding:clamp(22px,5vw,34px);border:1px solid #d8c7aa;border-radius:22px;background:linear-gradient(160deg,#fffaf0,#f5f0e7);color:#211b17;box-shadow:0 24px 80px rgba(18,20,28,.3)}
+.accountModalClose{position:absolute;top:12px;inset-inline-end:12px;width:40px;min-width:40px;height:40px;padding:0;border:1px solid #dbcbb5;border-radius:50%;background:transparent;color:#211b17;font-size:1.5rem}
+.accountModalClose:hover{background:#eee2cf}
+.accountModalEyebrow{margin:0 42px 5px 0;color:#74513a;font-size:.85rem;font-weight:700}
+.accountModal h2{margin:0 0 18px;color:#17153c;font-size:clamp(1.5rem,5vw,2rem)}
+.accountModalTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;padding:5px;border-radius:12px;background:#eee5d7}
+.accountModalTabs button{min-height:42px;padding:.5rem;border-radius:9px;background:transparent;color:#514538;font-weight:700}
+.accountModalTabs button.is-active{background:#17153c;color:#fffaf0;box-shadow:0 3px 10px #17153c2c}
+.accountModalTabs button:disabled{opacity:.65}
+.accountModalForm{display:grid;gap:14px}
+.accountModalForm label{display:grid;gap:6px;color:#332b25;font-weight:700}
+.accountModalForm input{width:100%;min-height:48px;padding:.6rem .8rem;border:1px solid #c9b79d;border-radius:10px;background:#fffdf8;color:#211b17;font:inherit}
+.accountModalForm input[aria-invalid="true"]{border-color:#a23d32;box-shadow:0 0 0 1px #a23d32}
+.accountFieldError,.accountFormError{margin:0;color:#9c332b;font-size:.88rem}
+.accountModalSubmit{width:100%;min-height:50px;border-radius:11px;background:#17153c;color:#fffaf0;font-size:1rem}
+.accountModalSubmit:hover{background:#2b2853}
+.accountGateActions{display:flex;flex-wrap:wrap;gap:10px}
+.notificationAccountAction{min-height:40px;margin-top:8px;padding:.35rem .7rem;border:1px solid #dbcbb5;border-radius:9px;background:#f5f0e7;color:#17153c;font:inherit;font-weight:700}
+.notificationAccountAction:hover{background:#eee2cf}
+.accountSuccessToast{position:fixed;z-index:900;top:82px;inset-inline:50% auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:12px 18px;border:1px solid #b6c4b1;border-radius:12px;background:#f6f8f3;color:#253b2b;box-shadow:0 8px 28px #0002;font-weight:700;text-align:center}
+@media(max-width:900px){.top nav a{font-size:clamp(.82rem,1.8vw,.98rem);font-weight:700}}
+@media(max-width:620px){.top nav{justify-content:center;gap:clamp(.2rem,1.5vw,.45rem)}.top nav a{flex:0 0 auto;padding-inline:.2rem;font-size:clamp(.68rem,2.8vw,.82rem);font-weight:700}.accountModalBackdrop{padding:12px}.accountModal{max-height:calc(100dvh - 24px);padding:24px 19px;border-radius:18px}.accountSuccessToast{top:64px}}

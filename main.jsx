@@ -1,5 +1,5 @@
-import React, {useEffect,useState} from 'react';
-import LoyaltyPage from './loyalty-page.jsx';
+import React, {useCallback,useEffect,useRef,useState} from 'react';
+import LoyaltyPage,{HeaderNotifications} from './loyalty-page.jsx';
 import {createRoot} from 'react-dom/client';
 import {Staff} from './staff.jsx';
 import {MembershipCard,ScanCode,WebsiteShare} from './membership-ui.jsx';
@@ -26,8 +26,8 @@ export function useLoad(path) {
   },[path]);
   return {data,error,setData};
 }
-export const money = (amount,currency) => new Intl.NumberFormat('ar-PS',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
-export const date = value => new Date(value).toLocaleString('ar-PS');
+export const money = (amount,currency) => new Intl.NumberFormat(currentLanguage==='ar'?'ar-PS':'en',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
+export const date = value => new Date(value).toLocaleString(currentLanguage==='ar'?'ar-PS':'en');
 const words = {
   'Coffee':'قهوة','Nuts':'مكسرات','All':'الكل','Hot':'ساخنة','Iced':'مثلجة',
   'Light':'خفيفة','Medium':'متوسطة','Strong':'قوية','Not sweet':'من دون حلاوة','Slightly sweet':'حلاوتها خفيفة','Medium sweet':'حلاوتها متوسطة','Very sweet':'حلوة جداً',
@@ -59,7 +59,96 @@ Object.assign(words,{
   'This reward has already been redeemed.':'تم استبدال هذه المكافأة من قبل.','The customer has insufficient points.':'نقاط الزبون غير كافية.',
   'Endpoint not found.':'الصفحة المطلوبة غير موجودة.','Something went wrong. Please try again.':'حدث خطأ. حاول مرة ثانية.','Invalid JSON.':'تعذّر قراءة البيانات. حاول مرة ثانية.'
 });
-export const ar = value => words[value] ?? value;
+
+Object.assign(words,{
+'Bon & Bondoq · Coffee and Nuts':'بن وبندق · قهوة ومكسرات',
+'Coffee, your way.':'قهوتك على مزاجك.',
+'Answer a few questions and we’ll find the coffee you’ll love.':'جاوب كم سؤال، وبنساعدك تلاقي القهوة اللي بتحبها.',
+'Discover the coffee house menu':'اكتشف قائمة الكوفي هاوس',
+'Fresh coffee with latte art':'قهوة طازجة بفن اللاتيه',
+'Menu':'القائمة',
+'What would you like to drink today?':'شو نفسك تشرب اليوم؟',
+'Browse coffee and nuts, then order from the shop.':'تصفّح القهوة والمكسرات واطلب من المحل.',
+'See coffee and nuts':'شوف القهوة والمكسرات',
+'Loyalty club':'نادي الولاء',
+'Every visit earns you points.':'كل ما بتمرّ علينا، بتجمع نقاط.',
+'Scan the QR on your receipt and collect points toward your next reward.':'امسح رمز QR على فاتورتك واجمع نقاط لمكافأتك الجاية.',
+'See your rewards':'شوف مكافآتك',
+'Discover Bon & Bondoq':'اكتشف عالم بن وبندق',
+'Discover ready coffee boxes and Bon & Bondoq products, delivered to your home.':'اكتشف علب القهوة الجاهزة ومنتجات بن وبندق، واطلبها لتصل لباب بيتك.',
+'Your coffee match':'قهوتك الأقرب لذوقك',
+'Questions complete':'اكتملت الأسئلة',
+'Thanks for sharing your preferences.':'شكراً إنك شاركتنا تفضيلاتك.',
+'Why this coffee?':'ليش اخترناها إلك؟',
+'This coffee matches your choices.':'هالقهوة بتناسب اختياراتك.',
+'This is the closest available coffee for your answers.':'هاي أقرب قهوة متوفرة حسب إجاباتك.',
+'Worth trying':'خيارات ثانية بتستاهل التجربة',
+'Browse the menu and see available products.':'تصفّح القائمة وشوف المنتجات المتوفرة.',
+'Change your answers':'غيّر إجاباتك',
+'Coffee advisor':'مستشار القهوة',
+'Let’s find a coffee that fits your taste.':'خلّينا نلاقي القهوة اللي بتناسب ذوقك.',
+'Question {n} of {total}':'السؤال {n} من {total}',
+'Back':'رجوع',
+'Show me the best match':'ورّيني الأنسب',
+'Next':'التالي',
+'Product menu':'قائمة المنتجات',
+'Browse our menu and order from the shop.':'تصفّح قائمتنا واطلب من المحل.',
+'Menu category':'فئة القائمة',
+'Temperature':'درجة الحرارة',
+'All':'الكل',
+'No products to show right now.':'ما في منتجات للعرض حالياً.',
+'Choose an attribute':'اختار صفة',
+'Staff sign in':'دخول الموظفين',
+'Join the loyalty club':'انضم لنادي الولاء',
+'Sign in to your loyalty account':'تسجيل الدخول لنادي الولاء',
+'Create account':'إنشاء حساب',
+'Name':'الاسم',
+'Phone number':'رقم الهاتف',
+'Password':'كلمة المرور',
+'Sign in':'تسجيل الدخول',
+'Create account and move points':'إنشاء الحساب ونقل النقاط',
+'Sign in and move points':'تسجيل الدخول ونقل النقاط',
+'Your loyalty account':'حساب الولاء',
+'Your rewards':'مكافآتك',
+'Points':'النقاط',
+'Rewards':'المكافآت',
+'Loyalty card':'بطاقة الولاء',
+'Collect points':'اجمع نقاطك',
+'Use the purchase QR from the shop to start.':'استخدم رمز QR الخاص بالشراء من المحل للبدء.',
+'Congratulations! You collected {n} loyalty points.':'مبروك! جمعت {n} نقطة ولاء.',
+'Your purchase QR is invalid.':'رمز QR للشراء غير صالح.',
+'Confirm purchase and collect points':'تأكيد الشراء وجمع النقاط',
+'Scan the QR code from the employee to begin.':'امسح رمز QR الذي أعطاك إياه الموظف للبدء.',
+'Purchase code or link':'رمز الشراء أو رابطه',
+'Continue':'متابعة',
+'Welcome back':'أهلاً بعودتك',
+'Share website':'مشاركة الموقع',
+'Staff dashboard':'لوحة الموظفين',
+'Sign out':'تسجيل الخروج',
+'Coffee house':'الكوفي هاوس',
+'Loyalty':'الولاء',
+'Home':'الرئيسية',
+'English':'English',
+'العربية':'العربية'
+});
+Object.assign(words,{'Iced Coffee':'آيس كوفي','Iced Coffee Diet':'آيس كوفي دايت','Bon & Bondoq coffee':'قهوة بن وبندق','Cappuccino (Afoukh)':'كابتشينو (أفوخ)'});
+let currentLanguage = 'ar';
+const reverseWords = Object.fromEntries(Object.entries(words).map(([english,arabic]) => [arabic,english]));
+export const ar = value => typeof value === 'string' ? (currentLanguage === 'en' ? (reverseWords[value] ?? value) : (words[value] ?? value)) : value;
+function LocaleObserver({language}) {
+  useEffect(() => {
+    const translate = value => { const text=value.trim(); if(!text)return value; const result=language==='en'?(reverseWords[text]??text):(words[text]??text); return result===text?value:value.replace(text,result); };
+    const walk = root => {
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let node;
+      while((node=walker.nextNode())) { const parent=node.parentElement; if(!parent||parent.closest('.loyaltyPage,script,style,textarea,input,[data-no-translate]')) continue; const next=translate(node.nodeValue); if(next!==node.nodeValue) node.nodeValue=next; }
+      if(root.nodeType===Node.ELEMENT_NODE) for(const element of [root,...root.querySelectorAll('*')]) { if(element.closest('.loyaltyPage,[data-no-translate]')) continue; for(const attr of ['aria-label','placeholder','title','alt']) if(element.hasAttribute(attr)){const value=element.getAttribute(attr),next=translate(value);if(next!==value)element.setAttribute(attr,next);} }
+    };
+    walk(document.body); const observer=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes)if(node.nodeType===Node.ELEMENT_NODE)walk(node);else if(node.nodeType===Node.TEXT_NODE&&node.parentElement&&!node.parentElement.closest('.loyaltyPage,script,style,textarea,input,[data-no-translate]')){const next=translate(node.nodeValue);if(next!==node.nodeValue)node.nodeValue=next;}}});
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true}); return()=>observer.disconnect();
+  },[language]);
+  return null;
+}
+
 export const Notice = ({children}) => children ? <p className="notice" role="status">{children}</p> : null;
 export function Task({children}) {
   const [notice,setNotice] = useState('');
@@ -77,17 +166,18 @@ export const Intro = ({title,children}) => <header className="intro"><h1>{title}
 
 function Home() {
   const {data:catalog}=useLoad('/catalog');
+  useEffect(()=>{if(catalog&&location.hash==='#coffee-advisor')requestAnimationFrame(()=>document.getElementById('coffee-advisor')?.scrollIntoView({block:'start'}));},[catalog]);
   return <div className="homePage">
     <section className="hero homeHero">
       <div className="heroType">
         <p className="eyebrow">بن وبندق · قهوة ومكسرات</p>
-        <h1>قهوتك،<br/>على <span className="heroAccent">مزاجك.</span></h1>
+        <h1>{currentLanguage==='en'?'Coffee, your way.':<>قهوتك،<br/>على <span className="heroAccent">مزاجك.</span></>}</h1>
         <p>جاوب كم سؤال، وبنساعدك تلاقي القهوة اللي بتحبها.</p>
-        <div className="actions"><a className="button" href="/quiz">اختار قهوتك <span aria-hidden="true">↗</span></a><a className="button outline" href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">اكتشف قائمة الكوفي هاوس</a></div>
+        <div className="actions"><a className="button outline" href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">اكتشف قائمة الكوفي هاوس</a></div>
       </div>
       <div className="heroPhoto" role="img" aria-label="قهوة طازجة بفن اللاتيه"/>
     </section>
-    {catalog && <div className="homeAdvisor"><Quiz catalog={catalog}/></div>}
+    {catalog && <div className="homeAdvisor" id="coffee-advisor"><Quiz catalog={catalog}/></div>}
     <div className="wrap homepage">
       <section className="discovery">
         <div><p className="eyebrow">القائمة</p><h2>شو نفسك تشرب اليوم؟</h2><p>تصفّح القهوة والمكسرات واطلب من المحل.</p><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">شوف القهوة والمكسرات <span aria-hidden="true">←</span></a></div>
@@ -159,24 +249,80 @@ function Quiz({catalog}) {
   </section>;
 }
 
-function Auth({staff=false,onUser}) {
-  const [register,setRegister] = useState(false);
-  return <section className="wrap narrow">
-    <Intro title={staff ? 'دخول الموظفين' : register ? 'انضم لنادي الولاء' : 'تسجيل الدخول لنادي الولاء'}/>
-    <div className="panel">
-      <Task>{(run,busy) => <form onSubmit={e => {
-        e.preventDefault();
-        const fields = Object.fromEntries(new FormData(e.currentTarget));
-        run(async () => onUser(await api(register ? '/register' : '/login','POST',{...fields,staff})));
-      }}>
-        {register && <label>الاسم<input name="name" autoComplete="name" maxLength={80} required/></label>}
-        <label>رقم الهاتف<input name="phone" type="tel" autoComplete="tel" required/></label>
-        <label>كلمة المرور<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 8 : undefined} maxLength={128} required/></label>
-        <button disabled={busy}>{register ? 'إنشاء حساب' : 'تسجيل الدخول'}</button>
-      </form>}</Task>
-      {!staff && <p><button className="textButton" onClick={() => setRegister(!register)}>{register ? 'عندك حساب؟ سجّل دخولك' : 'جديد معنا؟ أنشئ حساباً'}</button></p>}
-    </div>
-  </section>;
+function Auth({staff=false,onUser,onRequestAuth}) {
+  return <section className="wrap narrow accountGate"><Intro title={staff?'دخول الموظفين':'سجّل الدخول إلى حسابك'}/><div className="panel"><p>{staff?'استخدم بيانات دخول الموظفين للمتابعة.':'سجّل الدخول أو أنشئ حساباً للمتابعة.'}</p><div className="accountGateActions"><button type="button" onClick={()=>onRequestAuth(staff?'staff':'login')}>تسجيل الدخول</button>{!staff&&<button type="button" className="outline" onClick={()=>onRequestAuth('register')}>إنشاء حساب جديد</button>}</div></div></section>;
+}
+
+function AccountModal({open,initialMode,staff=false,language,onClose,onUser,onSuccess}) {
+  const [mode,setMode]=useState(initialMode||'login');
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [fieldErrors,setFieldErrors]=useState({});
+  const firstField=useRef(null);
+  const dialogRef=useRef(null);
+  const isEnglish=language==='en';
+  useEffect(()=>{if(open){setMode(initialMode||'login');setError('');setFieldErrors({});}},[open,initialMode]);
+  useEffect(()=>{
+    if(!open)return;
+    const previousOverflow=document.body.style.overflow;
+    const previousFocus=document.activeElement;
+    document.body.style.overflow='hidden';
+    firstField.current?.focus();
+    const onKeyDown=event=>{
+      if(event.key==='Escape'){onClose();return;}
+      if(event.key==='Tab'){
+        const focusable=[...dialogRef.current.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
+        const first=focusable[0],last=focusable[focusable.length-1];
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+      }
+    };
+    window.addEventListener('keydown',onKeyDown);
+    return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',onKeyDown);if(previousFocus?.isConnected)previousFocus.focus();};
+  },[open,onClose]);
+  if(!open)return null;
+  async function submit(event){
+    event.preventDefault();setError('');
+    const fields=Object.fromEntries(new FormData(event.currentTarget));
+    const nextErrors={};
+    const phone=(fields.phone||'').replace(/[ ()-]/g,'');
+    if(!/^\+?\d{7,15}$/.test(phone))nextErrors.phone=isEnglish?'Enter a valid phone number (7–15 digits).':'أدخل رقم هاتف صحيحاً من ٧ إلى ١٥ رقماً.';
+    if(mode==='register'&&!String(fields.name||'').trim())nextErrors.name=isEnglish?'Enter your name.':'أدخل اسمك.';
+    if(mode==='register'&&String(fields.name||'').trim().length>80)nextErrors.name=isEnglish?'Name must be 80 characters or fewer.':'يجب ألا يتجاوز الاسم ٨٠ حرفاً.';
+    if(!fields.password||(mode==='register'&&fields.password.length<8))nextErrors.password=mode==='register'?(isEnglish?'Password must be at least 8 characters.':'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.'):(isEnglish?'Enter your password.':'أدخل كلمة المرور.');
+    if(fields.password&&fields.password.length>128)nextErrors.password=isEnglish?'Password must be 128 characters or fewer.':'يجب ألا تتجاوز كلمة المرور ١٢٨ حرفاً.';
+    if(mode==='register'&&fields.password!==fields.confirmPassword)nextErrors.confirmPassword=isEnglish?'Passwords do not match.':'كلمتا المرور غير متطابقتين.';
+    setFieldErrors(nextErrors);if(Object.keys(nextErrors).length)return;
+    setLoading(true);
+    try{
+      const account=await api(mode==='register'&&!staff?'/register':'/login','POST',{name:fields.name?.trim(),phone:fields.phone.trim(),password:fields.password,...(staff?{staff:true}:{})});
+      onUser(account);onClose();onSuccess(mode);
+    }catch(failure){
+      const message=failure.message||(isEnglish?'Could not complete your request.':'تعذر إكمال الطلب.');
+      if(/phone number already has an account|رقم الهاتف هذا مسجّل/i.test(message))setFieldErrors({phone:message});
+      else setError(message);
+    }
+    finally{setLoading(false);}
+  }
+  return <div className="accountModalBackdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!loading)onClose();}}>
+    <section ref={dialogRef} className="accountModal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" dir={isEnglish?'ltr':'rtl'}>
+      <button type="button" className="accountModalClose" aria-label={isEnglish?'Close':'إغلاق'} onClick={onClose} disabled={loading}>×</button>
+      <p className="accountModalEyebrow">{staff?(isEnglish?'Staff access':'دخول الموظفين'):(isEnglish?'Bon & Bondoq account':'حساب بن وبندق')}</p>
+      <h2 id="account-modal-title">{mode==='register'?(isEnglish?'Create your account':'إنشاء حساب جديد'):(isEnglish?'Sign in':'تسجيل الدخول')}</h2>
+      {!staff&&<div className="accountModalTabs" role="tablist" aria-label={isEnglish?'Account access':'خيارات الحساب'}>
+        <button type="button" role="tab" aria-selected={mode==='register'} className={mode==='register'?'is-active':''} disabled={loading} onClick={()=>{setMode('register');setError('');setFieldErrors({});}}>{isEnglish?'Sign up':'إنشاء حساب'}</button>
+        <button type="button" role="tab" aria-selected={mode==='login'} className={mode==='login'?'is-active':''} disabled={loading} onClick={()=>{setMode('login');setError('');setFieldErrors({});}}>{isEnglish?'Login':'تسجيل الدخول'}</button>
+      </div>}
+      <form className="accountModalForm" onSubmit={submit} noValidate>
+        {mode==='register'&&<label>{isEnglish?'Name':'الاسم'}<input ref={firstField} name="name" autoComplete="name" maxLength={80} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name?'account-name-error':undefined}/>{fieldErrors.name&&<small id="account-name-error" className="accountFieldError">{fieldErrors.name}</small>}</label>}
+        <label>{isEnglish?'Phone number':'رقم الهاتف'}<input ref={mode==='login'?firstField:undefined} name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={22} aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone?'account-phone-error':undefined}/>{fieldErrors.phone&&<small id="account-phone-error" className="accountFieldError">{fieldErrors.phone}</small>}</label>
+        <label>{isEnglish?'Password':'كلمة المرور'}<input name="password" type="password" autoComplete={mode==='register'?'new-password':'current-password'} minLength={mode==='register'?8:undefined} maxLength={128} aria-invalid={!!fieldErrors.password} aria-describedby={fieldErrors.password?'account-password-error':undefined}/>{fieldErrors.password&&<small id="account-password-error" className="accountFieldError">{fieldErrors.password}</small>}</label>
+        {mode==='register'&&<label>{isEnglish?'Confirm password':'تأكيد كلمة المرور'}<input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} aria-invalid={!!fieldErrors.confirmPassword} aria-describedby={fieldErrors.confirmPassword?'account-confirm-password-error':undefined}/>{fieldErrors.confirmPassword&&<small id="account-confirm-password-error" className="accountFieldError">{fieldErrors.confirmPassword}</small>}</label>}
+        {error&&<p className="accountFormError" role="alert">{error}</p>}
+        <button className="accountModalSubmit" type="submit" disabled={loading}>{loading?(isEnglish?'Please wait…':'جارٍ تنفيذ الطلب…'):mode==='register'?(isEnglish?'Create account':'إنشاء الحساب'):(isEnglish?'Sign in':'تسجيل الدخول')}</button>
+      </form>
+    </section>
+  </div>;
 }
 
 export function Reward({reward,rules}) {
@@ -252,39 +398,60 @@ function CatalogPage({path,user}) {
   const {data,error,setData} = useLoad('/catalog');
   if (!data) return <section className="wrap"><Notice>{error || 'جارٍ التحميل…'}</Notice></section>;
   if (path === '/menu') return <Menu catalog={data}/>;
-  if (path === '/quiz') return <Quiz catalog={data}/>;
   return <Staff catalog={data} refresh={async () => setData(await api('/catalog'))} user={user}/>;
 }
 
+function LegacyAdvisorRedirect(){useEffect(()=>{location.replace('/#coffee-advisor');},[]);return null;}
+
 function App() {
   const path = location.pathname.replace(/\/+$/,'') || '/';
-  const [loyaltyLanguage,setLoyaltyLanguage] = useState('ar');
+  const [language,setLanguage] = useState(() => {try{return localStorage.getItem('bondog-language')==='en'?'en':'ar';}catch{return 'ar';}});
+  const [accountModal,setAccountModal]=useState({open:false,mode:'login'});
+  const [accountNotice,setAccountNotice]=useState('');
+  const openAccountModal=useCallback(mode=>setAccountModal({open:true,mode:mode==='register'?'register':'login',staff:mode==='staff'}),[]);
+  const closeAccountModal=useCallback(()=>setAccountModal(value=>({...value,open:false})),[]);
+  currentLanguage=language;
+  useEffect(()=>{try{localStorage.setItem('bondog-language',language);}catch{}document.documentElement.lang=language;document.documentElement.dir=language==='ar'?'rtl':'ltr';},[language]);
+  useEffect(()=>{if(path!=='/loyalty'||!['#loyalty-auth','#loyalty-register'].includes(location.hash))return;setAccountModal({open:true,mode:location.hash==='#loyalty-register'?'register':'login'});history.replaceState(null,'',location.pathname+location.search);},[path]);
+  useEffect(()=>{if(!accountNotice)return;const timer=setTimeout(()=>setAccountNotice(''),5000);return()=>clearTimeout(timer);},[accountNotice]);
   const {data:user,error,setData:setUser} = useLoad('/session');
   const admin = path === '/staff';
   const loyalty = ['/loyalty','/rewards','/claim','/membership'].includes(path);
   let page;
-  if (path === '/loyalty') page = <LoyaltyPage user={user} onUser={setUser} onLanguage={setLoyaltyLanguage}/>;
-  else if (path === '/') page = <Home/>;
-  else if (path === '/share') page = <WebsiteShare/>;
-  else if (['/menu','/quiz'].includes(path)) page = <CatalogPage path={path}/>;
-  else if (loyalty || admin) {
-    if (user === undefined && !error) page = <div className="wrap"><Notice>جارٍ التحميل…</Notice></div>;
-    else if (error) page = <div className="wrap"><Notice>{error}</Notice></div>;
-    else if (user?.role !== (admin ? 'staff' : 'customer')) page = <Auth staff={admin} onUser={setUser}/>;
-    else if (admin) page = <CatalogPage path={path} user={user}/>;
-    else if (path === '/claim') page = <Claim/>;
-    else if (path === '/membership') page = <MembershipCard/>;
-    else page = <Loyalty rewardsOnly={path === '/rewards'}/>;
-  } else page = <section className="wrap"><Intro title="الصفحة غير متوفرة"/><a href="/">العودة للرئيسية</a></section>;
-
+  if(path==='/quiz') page=<LegacyAdvisorRedirect/>;
+  else if(path==='/loyalty') page=<LoyaltyPage user={user} onUser={setUser} onRequestAuth={openAccountModal} language={language}/>;
+  else if(path==='/') page=<Home/>;
+  else if(path==='/share') page=<WebsiteShare/>;
+  else if(path==='/menu') page=<CatalogPage path={path}/>;
+  else if(loyalty||admin){
+    if(user===undefined&&!error) page=<div className="wrap"><Notice>جارٍ التحميل…</Notice></div>;
+    else if(error) page=<div className="wrap"><Notice>{error}</Notice></div>;
+    else if(user?.role!==(admin?'staff':'customer')) page=<Auth staff={admin} onUser={setUser} onRequestAuth={openAccountModal}/>;
+    else if(admin) page=<CatalogPage path={path} user={user}/>;
+    else if(path==='/claim') page=<Claim/>;
+    else if(path==='/membership') page=<MembershipCard/>;
+    else page=<Loyalty rewardsOnly={path==='/rewards'}/>;
+  }else page=<section className="wrap"><Intro title="الصفحة غير متوفرة"/><a href="/">العودة للرئيسية</a></section>;
+  const toggleLanguage=()=>setLanguage(value=>value==='ar'?'en':'ar');
   return <>
-    <header className="top"><div className="shell">
-      <a className="brand" href="/" aria-label="بن و بندق — الصفحة الرئيسية"><img className="brandLogo" src="/brand-profile.jpg" alt="شعار بن و بندق"/></a>
-      <nav aria-label="القائمة الرئيسية"><a aria-current={path === '/quiz' ? 'page' : undefined} href="/quiz">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Coffee advisor" : "مستشار القهوة"}</a><a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Coffee house' : "الكوفي هاوس"}</a><a aria-current={loyalty ? 'page' : undefined} href="/loyalty">{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Loyalty' : "الولاء"}</a></nav>
-      {user && <Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={() => run(async () => {await api('/logout','POST'); setUser(null);})}>{path === '/loyalty' && loyaltyLanguage === 'en' ? 'Sign out' : "تسجيل الخروج"}</button>}</Task>}
+    <LocaleObserver language={language}/>
+    <header className={'top '+(language==='en'?'lang-en':'lang-ar')}><div className="shell">
+      <a className="brand" href="/" aria-label={language==='en'?'Bon & Bondoq home':'بن وبندق — الصفحة الرئيسية'}><img className="brandLogo" src="/brand-profile.jpg" alt={language==='en'?'Bon & Bondoq logo':'شعار بن وبندق'}/></a>
+      <nav aria-label={language==='en'?'Main navigation':'القائمة الرئيسية'}>
+        <a href="/#coffee-advisor">{language==='en'?'Coffee advisor':'مستشار القهوة'}</a>
+        <a href="https://cafe.bonwbondoq.com/ar" target="_blank" rel="noopener noreferrer">{language==='en'?'Coffee house':'الكوفي هاوس'}</a>
+        <a href="/loyalty">{language==='en'?'Loyalty club':'نادي الولاء'}</a>
+      </nav>
+      <div className="headerActions">
+        <button type="button" className="languageToggle" onClick={toggleLanguage} aria-label={language==='en'?'Switch to Arabic':'تغيير اللغة إلى الإنجليزية'}>{language==='en'?'عربي':'EN'}</button>
+        <HeaderNotifications user={user} language={language} onRequestAuth={openAccountModal}/>
+        {user&&<Task>{(run,busy)=><button className="signOut" disabled={busy} onClick={()=>run(async()=>{await api('/logout','POST');setUser(null);})}>{language==='en'?'Sign out':'تسجيل الخروج'}</button>}</Task>}
+      </div>
     </div></header>
+    {accountNotice&&<div className="accountSuccessToast" role="status">{accountNotice}</div>}
     <main>{page}</main>
-    <footer><div className="shell"><span>{path === '/loyalty' && loyaltyLanguage === 'en' ? "Bon & Bondoq" : "بن و بندق"}</span><span><a href="/share">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Share website" : "مشاركة الموقع"}</a> · <a href="/staff">{path === '/loyalty' && loyaltyLanguage === 'en' ? "Staff dashboard" : "لوحة الموظفين"}</a></span></div></footer>
+    <footer><div className="shell"><span>{language==='en'?'Bon & Bondoq':'بن وبندق'}</span><span><a href="/share">{language==='en'?'Share website':'مشاركة الموقع'}</a> · <a href="/staff">{language==='en'?'Staff dashboard':'لوحة الموظفين'}</a></span></div></footer>
+    <AccountModal open={accountModal.open} initialMode={accountModal.mode} staff={accountModal.staff} language={language} onClose={closeAccountModal} onUser={setUser} onSuccess={mode=>setAccountNotice(accountModal.staff?(language==='en'?'Staff signed in successfully.':'تم تسجيل دخول الموظف بنجاح.'):(mode==='register'?(language==='en'?'Account created and signed in successfully.':'تم إنشاء الحساب وتسجيل الدخول بنجاح.'):(language==='en'?'Signed in successfully.':'تم تسجيل الدخول بنجاح.')))} />
   </>;
 }
 

@@ -48,6 +48,11 @@ test('visitor loyalty codes persist in SQLite, prevent replay, and merge into an
 
   const account=await visitor('/register',200,'POST',{name:'Visitor Member',phone:'+970599000002',password:'test-user-password'});
   assert.equal(account.role,'customer');
+  await visitor('/logout',200,'POST');
+  assert.equal(await visitor('/session',200),null);
+  const signedBackIn=await visitor('/login',200,'POST',{phone:'+970599000002',password:'test-user-password'});
+  assert.equal(signedBackIn.id,account.id);
+  assert.equal((await visitor('/session',200)).id,account.id);
   const linked=await visitor('/loyalty-page',200);
   assert.equal(linked.guest,false);
   assert.equal(linked.account.points,100);

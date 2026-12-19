@@ -18,16 +18,45 @@ async function api(path,method='GET',data){
   return result;
 }
 
-export default function LoyaltyPage({user,onUser,onLanguage}){
-  const [language,setLanguage]=useState('ar');
+export function HeaderNotifications({user,language='ar',onRequestAuth}){
+  const [open,setOpen]=useState(false);
+  const [offers,setOffers]=useState([]);
+  const [marketing,setMarketing]=useState(false);
+  const [error,setError]=useState('');
+  const t=copy[language];
+  const isCustomer=user?.role==='customer';
+  useEffect(()=>{
+    let active=true;
+    setOffers([]);setMarketing(false);setError('');
+    if(user===undefined||!isCustomer)return()=>{active=false;};
+    api('/loyalty-page').then(async data=>{
+      if(!active)return;
+      setMarketing(!!data.marketing);
+      if(!data.marketing)return;
+      try{const result=await api('/membership/offers','POST');if(active)setOffers(result.offers||[]);}
+      catch(failure){if(active)setError(failure.message);}
+    },failure=>{if(active)setError(failure.message);});
+    return()=>{active=false;};
+  },[user?.id,user?.role]);
+  const dateFormat=new Intl.DateTimeFormat(language==='ar'?'ar-PS':'en',{dateStyle:'medium'});
+  return <div className="headerNotifications">
+    <button type="button" className="headerNotificationButton" aria-label={t.notices} aria-expanded={open} onClick={()=>setOpen(value=>!value)}>
+      <span aria-hidden="true">🔔</span>{offers.length>0&&<span className="headerNotificationBadge">{offers.length}</span>}
+    </button>
+    {open&&<div className="headerNotificationPanel" role="region" aria-label={t.notices}>
+      <strong>{t.offers}</strong>
+      {!isCustomer?<p>{t.offersGuest}</p>:!marketing?<p>{t.offersConsent}</p>:error?<p role="status">{error}</p>:offers.length===0?<p>{t.noOffers}</p>:offers.map(offer=><article key={offer.id}><b>{offer.title}</b><p>{offer.body}</p><small>{dateFormat.format(offer.expires)}</small></article>)}
+      {isCustomer?<a href="/membership">{t.enable}</a>:<button type="button" className="notificationAccountAction" onClick={()=>onRequestAuth('login')}>{t.signin} / {t.register}</button>}
+    </div>}
+  </div>;
+}
+
+export default function LoyaltyPage({user,onUser,onRequestAuth,language='ar'}){
   const [data,setData]=useState(null);
   const [loadError,setLoadError]=useState('');
   const [code,setCode]=useState('');
   const [status,setStatus]=useState(null);
   const [loading,setLoading]=useState(false);
-  const [showAuth,setShowAuth]=useState(false);
-  const [register,setRegister]=useState(false);
-  const [notificationOpen,setNotificationOpen]=useState(false);
   const [offers,setOffers]=useState([]);
   const [offersError,setOffersError]=useState('');
   const t=copy[language];
@@ -38,12 +67,6 @@ export default function LoyaltyPage({user,onUser,onLanguage}){
     try{setData(await api('/loyalty-page'));}catch(error){setLoadError(error.message);}
   }
   useEffect(()=>{refresh();},[user?.id]);
-  useEffect(()=>{
-    const oldLang=document.documentElement.lang,oldDir=document.documentElement.dir;
-    document.documentElement.lang=language;
-    document.documentElement.dir=language==='ar'?'rtl':'ltr';
-    return()=>{document.documentElement.lang=oldLang;document.documentElement.dir=oldDir;};
-  },[language]);
   useEffect(()=>{
     let active=true;
     if(!isCustomer||!data?.marketing){setOffers([]);setOffersError('');return()=>{active=false;};}
@@ -66,25 +89,7 @@ export default function LoyaltyPage({user,onUser,onLanguage}){
     }catch(error){setStatus({message:error.message,error:true});}
     finally{setLoading(false);}
   }
-  async function submitAuth(event){
-    event.preventDefault();setLoading(true);setStatus(null);
-    const fields=Object.fromEntries(new FormData(event.currentTarget));
-    try{
-      const account=await api(register?'/register':'/login','POST',fields);
-      onUser(account);setShowAuth(false);setStatus({message:t.logged,error:false});
-      setData(await api('/loyalty-page'));
-    }catch(error){setStatus({message:error.message,error:true});}
-    finally{setLoading(false);}
-  }
-
   return <section className={'loyaltyPage '+(language==='ar'?'lp-ar':'lp-en')} dir={language==='ar'?'rtl':'ltr'}>
-    <div className="lp-topline">
-      <div className="lp-top-actions">
-        <button type="button" className="lp-language" onClick={()=>{const next=language==='ar'?'en':'ar';setLanguage(next);onLanguage?.(next);}}>{t.language}</button>
-        <button type="button" className="lp-notification-button" aria-label={t.notices} aria-expanded={notificationOpen} onClick={()=>setNotificationOpen(!notificationOpen)}>🔔{offers.length>0&&<span className="lp-badge">{offers.length}</span>}</button>
-        {notificationOpen&&<div className="lp-notification-panel"><strong>{t.offers}</strong>{!isCustomer?<p>{t.offersGuest}</p>:!data.marketing?<p>{t.offersConsent}</p>:offersError?<p role="status">{offersError}</p>:offers.length===0?<p>{t.noOffers}</p>:offers.map(offer=><article key={offer.id}><b>{offer.title}</b><p>{offer.body}</p><small>{dateFormat.format(offer.expires)}</small></article>)}<a href={isCustomer?'/membership':'#loyalty-auth'} onClick={event=>{if(!isCustomer){event.preventDefault();setShowAuth(true);setNotificationOpen(false);}}}>{t.enable}</a></div>}
-      </div>
-    </div>
     <div className="lp-main">
       <section className="lp-card" aria-labelledby="lp-title">
         <div className="lp-heading-row">
@@ -94,6 +99,7 @@ export default function LoyaltyPage({user,onUser,onLanguage}){
         <div className="lp-progress" role="progressbar" aria-label={t.goal+' '+threshold+' '+t.points} aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress}><span style={{width:progress+'%'}}/></div>
         <div className="lp-progress-caption"><span>{progress}%</span><span>{t.goal} {threshold} {t.points}</span></div>
         {data.guest&&<div className="lp-guest-note"><strong>{t.guest}</strong><p>{t.guestHint}</p></div>}
+        {!isCustomer&&<div className="lp-auth-entry"><button className="lp-secondary-action" type="button" onClick={()=>onRequestAuth('login')}>{t.signin}</button><button className="lp-secondary-action" type="button" onClick={()=>onRequestAuth('register')}>{t.register}</button></div>}
         <form className="lp-code-form" onSubmit={submitCode}>
           <label htmlFor="lp-code">{t.enter}</label>
           <div className="lp-form-row"><input id="lp-code" dir="ltr" autoComplete="off" maxLength="7" pattern="BON-(00[1-9]|010)" placeholder={t.placeholder} value={code} onChange={event=>setCode(event.target.value.toUpperCase())} required/><button type="submit" disabled={loading}>{loading?t.checking:t.add}</button></div>
@@ -103,13 +109,12 @@ export default function LoyaltyPage({user,onUser,onLanguage}){
       </section>
       <nav className="lp-shortcuts" aria-label="Loyalty links"><a href="/claim">QR: {t.purchase}</a>{isCustomer&&<><a href="/rewards">{t.coupons}</a><a href="/membership">{t.member}</a></>}</nav>
       <div className="lp-secondary-grid">
-        <section className="lp-panel lp-reward-panel"><div className="lp-panel-heading"><span aria-hidden="true">✦</span><h2>{t.reward}</h2></div>{data.reward?<><strong className="lp-reward-ready">{t.rewardReady} · {data.reward.discount}%</strong><p>{t.couponHint}</p><code>{data.reward.id}</code></>:data.guest&&remaining===0?<p>{t.guestReward}</p>:<p>{t.rewardProgress.replace('{n}',remaining)}</p>}{!isCustomer&&<button className="lp-secondary-action" type="button" onClick={()=>setShowAuth(true)}>{t.register} / {t.signin}</button>}</section>
-        <section className="lp-panel lp-coupon-panel"><div className="lp-panel-heading"><span aria-hidden="true">◇</span><h2>{t.coupons}</h2></div>{data.reward?<article className="lp-coupon"><div><strong>{t.rewardReady} · {data.reward.discount}%</strong><small>{t.couponHint}</small></div><code>{data.reward.id}</code></article>:<p>{t.noCoupons}</p>}<a className="lp-secondary-action" href={isCustomer?'/membership':'#loyalty-auth'} onClick={event=>{if(!isCustomer){event.preventDefault();setShowAuth(true);}}}>{isCustomer?t.enable:t.login}</a></section>
+        <section className="lp-panel lp-reward-panel"><div className="lp-panel-heading"><span aria-hidden="true">✦</span><h2>{t.reward}</h2></div>{data.reward?<><strong className="lp-reward-ready">{t.rewardReady} · {data.reward.discount}%</strong><p>{t.couponHint}</p><code>{data.reward.id}</code></>:data.guest&&remaining===0?<p>{t.guestReward}</p>:<p>{t.rewardProgress.replace('{n}',remaining)}</p>}{!isCustomer&&<button className="lp-secondary-action" type="button" onClick={()=>onRequestAuth('register')}>{t.register} / {t.signin}</button>}</section>
+        <section className="lp-panel lp-coupon-panel"><div className="lp-panel-heading"><span aria-hidden="true">◇</span><h2>{t.coupons}</h2></div>{data.reward?<article className="lp-coupon"><div><strong>{t.rewardReady} · {data.reward.discount}%</strong><small>{t.couponHint}</small></div><code>{data.reward.id}</code></article>:<p>{t.noCoupons}</p>}{isCustomer?<a className="lp-secondary-action" href="/membership">{t.enable}</a>:<button className="lp-secondary-action" type="button" onClick={()=>onRequestAuth('login')}>{t.login}</button>}</section>
       </div>
       <section className="lp-panel lp-history"><div className="lp-panel-heading"><span aria-hidden="true">↺</span><h2>{t.transactions}</h2></div>{transactions.length?<ul>{transactions.map((entry,index)=><li key={entry.demo_code||entry.purchase||entry.created+'-'+index}><span>{entry.demo_code?t.promo+' '+entry.demo_code:entry.purchase?t.purchase+' #'+entry.purchase:t.member?'Member points':t.recent}</span><strong>+{entry.points} {t.points}</strong><small>{dateFormat.format(entry.created)}</small></li>)}</ul>:<p>{t.noActivity}</p>}</section>
-      <section className="lp-panel lp-offers"><div className="lp-panel-heading"><span aria-hidden="true">◇</span><h2>{t.offers}</h2></div>{!isCustomer?<p>{t.offersGuest}</p>:!data.marketing?<p>{t.offersConsent}</p>:offersError?<p role="status">{offersError}</p>:offers.length===0?<p>{t.noOffers}</p>:<div className="lp-offer-list">{offers.map(offer=><article key={offer.id}><span aria-hidden="true">✧</span><div><strong>{offer.title}</strong><p>{offer.body}</p><small>{dateFormat.format(offer.expires)}</small></div></article>)}</div>}<a className="lp-secondary-action" href={isCustomer?'/membership':'#loyalty-auth'} onClick={event=>{if(!isCustomer){event.preventDefault();setShowAuth(true);}}}>{t.enable}</a></section>
-      {showAuth&&<section className="lp-panel lp-auth" id="loyalty-auth"><div className="lp-panel-heading"><h2>{t.login}</h2><button type="button" className="lp-close" onClick={()=>setShowAuth(false)} aria-label={t.later}>×</button></div><form onSubmit={submitAuth}>{register&&<label>{t.name}<input name="name" maxLength="80" autoComplete="name" required/></label>}<label>{t.phone}<input name="phone" type="tel" autoComplete="tel" required/></label><label>{t.password}<input name="password" type="password" minLength={register?8:undefined} maxLength="128" autoComplete={register?'new-password':'current-password'} required/></label><button type="submit" disabled={loading}>{loading?t.checking:register?t.create:t.logIn}</button></form><button className="lp-auth-switch" type="button" onClick={()=>setRegister(!register)}>{register?t.switchLogin:t.switchRegister}</button><button className="lp-auth-switch" type="button" onClick={()=>setShowAuth(false)}>{t.later}</button></section>}
-      <a className="lp-quiz-link" href="/quiz">{t.visitAdvisor} →</a>
+      <section className="lp-panel lp-offers"><div className="lp-panel-heading"><span aria-hidden="true">◇</span><h2>{t.offers}</h2></div>{!isCustomer?<p>{t.offersGuest}</p>:!data.marketing?<p>{t.offersConsent}</p>:offersError?<p role="status">{offersError}</p>:offers.length===0?<p>{t.noOffers}</p>:<div className="lp-offer-list">{offers.map(offer=><article key={offer.id}><span aria-hidden="true">✧</span><div><strong>{offer.title}</strong><p>{offer.body}</p><small>{dateFormat.format(offer.expires)}</small></div></article>)}</div>}{isCustomer?<a className="lp-secondary-action" href="/membership">{t.enable}</a>:<button className="lp-secondary-action" type="button" onClick={()=>onRequestAuth('login')}>{t.enable}</button>}</section>
+      <a className="lp-quiz-link" href="/#coffee-advisor">{t.visitAdvisor} →</a>
     </div>
   </section>;
 }
